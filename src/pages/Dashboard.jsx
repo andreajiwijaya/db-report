@@ -96,6 +96,12 @@ export default function Dashboard() {
     setActiveMenu(menu)
   }
 
+  const handleStatusSelect = (status) => {
+    setActiveUP3(null)
+    setFilters({ up3: 'all', bulan: 'all', tipe: 'all', status, search: '', dateFrom: undefined, dateTo: undefined })
+    setActiveMenu('evidence')
+  }
+
   if (loading && rawData.length === 0) {
     return <LoadingSkeleton activeMenu={activeMenu} />
   }
@@ -122,8 +128,8 @@ export default function Dashboard() {
     dashboard: 'Dashboard Monitoring',
     'unit-performance': 'Performa Unit',
     evidence: 'Siaran Pers',
-    activity: 'Activity Log',
-    calendar: 'Calendar',
+    activity: 'Log Aktivitas',
+    calendar: 'Kalender',
   }[activeMenu] ?? 'Dashboard Monitoring'
 
   const contentSubtitle = {
@@ -143,7 +149,7 @@ export default function Dashboard() {
           title={contentTitle}
           subtitle={contentSubtitle}
           data={filteredData}
-          rawData={rawData}
+          realizationData={rawData}
           activeMenu={activeMenu}
         />
 
@@ -156,7 +162,7 @@ export default function Dashboard() {
               </div>
             </div>
           )}
-          <div className="mx-auto w-full max-w-450 space-y-6 p-4 pb-24 sm:p-6 sm:pb-24 xl:p-8 xl:pb-10">
+          <div className="mx-auto w-full max-w-450 space-y-6 p-4 pb-24 sm:p-6 sm:pb-24 md:pb-10 xl:p-8">
             {(activeMenu === 'dashboard' || activeMenu === 'unit-performance') && activeUP3 ? (
               <UP3DetailView
                 up3Id={activeUP3}
@@ -175,6 +181,7 @@ export default function Dashboard() {
                   currentMonthStats={currentMonthStats}
                   totalUnits={UP3_LIST.length}
                   currentMonthLabel={currentMonthLabel}
+                  onSelectStatus={handleStatusSelect}
                 />
 
                 <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">

@@ -46,11 +46,13 @@ export default function UP3DetailView({ up3Id, data, historicalData = data, curr
   return (
     <div className="space-y-5">
       <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-slate-950 via-blue-950 to-blue-700 p-6 text-white shadow-xl sm:p-8">
-        <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
+        <div aria-hidden="true" className="absolute inset-0 opacity-[0.12]" style={{ backgroundImage: 'linear-gradient(rgba(147,197,253,.28) 1px, transparent 1px), linear-gradient(90deg, rgba(147,197,253,.28) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-300/80 to-[#FFD100]/70" />
+        <div aria-hidden="true" className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
         <div className="relative">
           <button
             onClick={onBack}
-            className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-medium text-blue-50 transition hover:bg-white/20"
+            className="mb-7 inline-flex min-h-10 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-medium text-blue-50 transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-cyan-200 focus-visible:ring-offset-2"
           >
             <ChevronLeft size={16} />
             Kembali ke Dashboard
@@ -59,11 +61,11 @@ export default function UP3DetailView({ up3Id, data, historicalData = data, curr
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-blue-200">Detail unit</p>
               <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{unit.label}</h2>
-              <p className="mt-2 text-sm text-blue-100">{unit.area} · Monitoring Siaran Pers & analytics</p>
+              <p className="mt-2 text-sm text-blue-100">{unit.area} · Analitik monitoring Siaran Pers</p>
             </div>
             <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
               <p className="text-xs text-blue-100">Siaran Pers {currentMonthLabel ? `bulan ${currentMonthLabel}` : 'bulan berjalan'}</p>
-              <p className="text-2xl font-bold">{stats.total}</p>
+              <p className="text-2xl font-bold tabular-nums">{stats.total}</p>
             </div>
           </div>
         </div>
@@ -77,8 +79,9 @@ export default function UP3DetailView({ up3Id, data, historicalData = data, curr
           <button
             key={id}
             onClick={() => setActiveTab(id)}
-            className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-              activeTab === id ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+            aria-current={activeTab === id ? 'page' : undefined}
+            className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+              activeTab === id ? 'bg-[#00529C] text-white shadow-sm' : 'text-slate-500 hover:bg-sky-50 hover:text-[#00529C]'
             }`}
           >
             <Icon size={16} />
@@ -90,10 +93,10 @@ export default function UP3DetailView({ up3Id, data, historicalData = data, curr
       {activeTab === 'overview' ? (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StatCard icon={FileText} label="Total Siaran Pers" value={stats.total} trend={false} />
-            <StatCard icon={CheckCircle} label="Sudah Lengkap" value={stats.lengkap} trend={false} />
-            <StatCard icon={AlertTriangle} label="Sebagian Link" value={stats.sebagian} trend={false} />
-            <StatCard icon={BarChart3} label="Capaian Siaran Pers" value={`${stats.publicationCapaian}%`} trend={false} />
+            <StatCard icon={FileText} label="Total Siaran Pers" value={stats.total} trend={false} tone="blue" />
+            <StatCard icon={CheckCircle} label="Sudah Lengkap" value={stats.lengkap} trend={false} tone="emerald" />
+            <StatCard icon={AlertTriangle} label="Sebagian Link" value={stats.sebagian} trend={false} tone="amber" />
+            <StatCard icon={BarChart3} label="Capaian Siaran Pers" value={`${stats.publicationCapaian}%`} trend={false} tone="cyan" />
           </div>
 
           <UP3StatusChart data={unitData} up3={unit} />

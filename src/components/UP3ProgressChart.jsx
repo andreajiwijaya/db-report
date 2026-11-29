@@ -15,7 +15,7 @@ export default function UP3ProgressChart({ rawData }) {
   )].sort()
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 transition-all duration-200 hover:shadow-md">
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:border-sky-200 hover:shadow-md">
       <div className="mb-5">
         <h3 className="text-lg font-bold text-slate-900">Realisasi Siaran Pers per Unit</h3>
         <p className="text-sm text-slate-500">Capaian dihitung dari jumlah Siaran Pers dibanding target {MONTHLY_PUBLICATION_TARGET} Siaran Pers per bulan.</p>
@@ -32,7 +32,7 @@ export default function UP3ProgressChart({ rawData }) {
             {UP3_LIST.map((unit) => {
               const stats = getMonthlyPublicationStats(rawData, unit.id)
               return (
-                <tr key={unit.id} className="hover:bg-slate-50">
+                <tr key={unit.id} className="transition-colors hover:bg-sky-50/40">
                   <td className="whitespace-nowrap px-3 py-3 font-semibold text-slate-700">{unit.label}</td>
                   {months.map((month) => {
                     const count = stats.get(month) || 0
@@ -40,9 +40,12 @@ export default function UP3ProgressChart({ rawData }) {
                     const tone = count === 0 ? 'bg-red-50 text-red-700' : capaian >= 100 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
                     return (
                       <td key={month} className="px-3 py-2 text-center">
-                        <div className={`rounded-lg px-2 py-1.5 ${tone}`}>
-                          <p className="font-bold">{count}</p>
-                          <p className="text-[10px] font-semibold">{capaian}%</p>
+                        <div
+                          className={`rounded-lg px-2 py-1.5 transition-transform hover:scale-[1.03] ${tone}`}
+                          title={`${unit.label}, ${monthLabel(month)}: ${count} Siaran Pers dari target ${MONTHLY_PUBLICATION_TARGET} (${capaian}% capaian)`}
+                        >
+                          <p className="font-bold tabular-nums">{count}</p>
+                          <p className="text-[10px] font-semibold tabular-nums">{capaian}%</p>
                         </div>
                       </td>
                     )

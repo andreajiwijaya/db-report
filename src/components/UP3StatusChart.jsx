@@ -18,7 +18,7 @@ export default function UP3StatusChart({ data, up3 }) {
 
   if (chartData.length === 0) {
     return (
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
         <p className="text-slate-500">Belum ada data untuk unit ini</p>
       </div>
     )
@@ -28,7 +28,7 @@ export default function UP3StatusChart({ data, up3 }) {
   const avgLinksPerEvidence = stats.total > 0 ? (totalLinks / stats.total).toFixed(1) : 0
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-6">
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:border-sky-200 hover:shadow-md sm:p-6">
       <div className="mb-6">
         <h3 className="text-lg font-bold text-slate-900 mb-1">Distribusi Status</h3>
         <p className="text-sm text-slate-500">Rincian Siaran Pers berdasarkan kelengkapan link</p>
@@ -36,8 +36,8 @@ export default function UP3StatusChart({ data, up3 }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Chart */}
-        <div className="flex items-center justify-center h-64">
-          <ResponsiveContainer width="100%" height="100%">
+        <div className="relative flex h-64 w-full min-w-0 items-center justify-center">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
             <PieChart>
               <Pie
                 data={chartData}
@@ -53,12 +53,19 @@ export default function UP3StatusChart({ data, up3 }) {
                 ))}
               </Pie>
               <Tooltip
+                cursor={{ fill: 'rgba(0, 82, 156, 0.06)' }}
                 contentStyle={{
-                  backgroundColor: '#f8fafc',
+                  backgroundColor: 'rgba(255,255,255,.98)',
                   border: '1px solid #e2e8f0',
-                  borderRadius: '0.5rem',
+                  borderRadius: '0.75rem',
+                  boxShadow: '0 12px 28px rgba(15,23,42,.12)',
+                  padding: '10px 12px',
                 }}
-                formatter={(value) => [`${value} Siaran Pers`, 'Jumlah']}
+                labelStyle={{ color: '#0f172a', fontWeight: 700, marginBottom: 4 }}
+                formatter={(value, name) => [
+                  `${value} Siaran Pers · ${stats.total > 0 ? ((Number(value) / stats.total) * 100).toFixed(1) : '0.0'}%`,
+                  name,
+                ]}
               />
             </PieChart>
           </ResponsiveContainer>
@@ -73,11 +80,11 @@ export default function UP3StatusChart({ data, up3 }) {
                   <div className="w-3 h-3 rounded-full" style={{ backgroundColor: getColor(item.name) }} />
                   <span className="font-medium text-slate-900">{item.name}</span>
                 </div>
-                <span className="text-lg font-bold text-slate-800">{item.value}</span>
+                <span className="text-lg font-bold tabular-nums text-slate-800">{item.value}</span>
               </div>
               <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
                 <div
-                  className="h-full rounded-full transition-all"
+                  className="h-full rounded-full transition-[width] duration-700 ease-in-out motion-reduce:transition-none"
                   style={{
                     backgroundColor: getColor(item.name),
                     width: `${stats.total > 0 ? (item.value / stats.total) * 100 : 0}%`,

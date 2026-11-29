@@ -63,14 +63,14 @@ export default function EvidenceTable({ data }) {
 
   if (data.length === 0) {
     return (
-      <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-sm">
+      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm sm:rounded-3xl sm:p-12">
         <p className="text-slate-400 text-sm">Tidak ada data yang sesuai filter</p>
       </div>
     )
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
+    <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.04)] sm:rounded-3xl">
       <div className="overflow-x-auto">
         <table className="min-w-190 w-full text-sm">
           <thead>
@@ -78,44 +78,48 @@ export default function EvidenceTable({ data }) {
               {COLS.map((col) => (
                 <th
                   key={col.key}
-                  onClick={() => col.sortable && handleSort(col.key)}
-                  className={`px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide
-                    ${col.width} ${col.sortable ? 'cursor-pointer hover:text-slate-700 select-none' : ''}`}
+                  aria-sort={col.sortable ? sortKey === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none' : undefined}
+                  className={`px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap sm:px-4
+                    ${col.width} ${col.key === 'no' ? 'sticky left-0 z-20 bg-slate-50' : col.key === 'up3Raw' ? 'sticky left-10 z-20 bg-slate-50' : ''}`}
                 >
-                  <span className="flex items-center">
-                    {col.label}
-                    <SortIcon col={col} />
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => col.sortable && handleSort(col.key)}
+                    disabled={!col.sortable}
+                    className={`flex min-h-0 items-center whitespace-nowrap ${col.sortable ? 'hover:text-[#00529C] focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-sky-500' : 'cursor-default'}`}
+                  >
+                    {col.label}<SortIcon col={col} />
+                  </button>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-50">
             {paginated.map((row, i) => (
-              <tr key={row.id} className="hover:bg-slate-50 transition-colors">
-                <td className="px-4 py-3 text-slate-400 text-xs">
+              <tr key={row.id} className="group transition-colors hover:bg-sky-50/40">
+                <td className="sticky left-0 z-10 bg-white px-3 py-3 text-xs text-slate-400 transition-colors group-hover:bg-sky-50/40 sm:px-4">
                   {(page - 1) * PER_PAGE + i + 1}
                 </td>
-                <td className="px-4 py-3">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
+                <td className="sticky left-10 z-10 bg-white px-3 py-3 transition-colors group-hover:bg-sky-50/40 sm:px-4">
+                  <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
                     {row.up3Raw}
                   </span>
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3 sm:px-4">
                   <span className="text-xs text-slate-600">{row.tipe || '-'}</span>
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3 sm:px-4">
                   <p className="text-slate-700 font-medium text-sm leading-snug line-clamp-2">
                     {row.judul || <span className="text-slate-400 italic">Tanpa judul</span>}
                   </p>
                 </td>
-                <td className="px-4 py-3 text-slate-500 text-xs whitespace-nowrap">
+                <td className="px-3 py-3 text-slate-500 text-xs whitespace-nowrap sm:px-4">
                   {formatTanggal(row.tanggal)}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3 sm:px-4">
                   <LinkDots links={row.links} showLabel />
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3 sm:px-4">
                   <StatusBadge status={row.status} />
                 </td>
               </tr>
@@ -126,17 +130,17 @@ export default function EvidenceTable({ data }) {
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100">
-          <p className="text-xs text-slate-400">
+        <div className="flex flex-col items-center gap-3 px-3 py-3 border-t border-slate-100 sm:flex-row sm:justify-between sm:px-4">
+          <p className="text-xs text-slate-400 text-center sm:text-left">
             {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, sorted.length)} dari {sorted.length} Siaran Pers
           </p>
-          <div className="flex gap-1">
+          <div className="flex flex-wrap items-center justify-center gap-1">
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40 hover:bg-slate-50"
+              className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40 hover:bg-slate-50 sm:px-3"
             >
-              ‹ Prev
+              ‹ Sebelumnya
             </button>
             {Array.from({ length: totalPages }, (_, i) => i + 1)
               .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
@@ -147,12 +151,12 @@ export default function EvidenceTable({ data }) {
               }, [])
               .map((p, i) =>
                 p === '...' ? (
-                  <span key={`ellipsis-${i}`} className="px-2 py-1.5 text-xs text-slate-400">…</span>
+                  <span key={`ellipsis-${i}`} className="px-1.5 py-1.5 text-xs text-slate-400 sm:px-2">…</span>
                 ) : (
                   <button
                     key={p}
                     onClick={() => setPage(p)}
-                    className={`px-3 py-1.5 text-xs rounded-lg border ${
+                    className={`px-2.5 py-1.5 text-xs rounded-lg border sm:px-3 ${
                       page === p
                         ? 'bg-pln-blue text-white border-pln-blue'
                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -165,9 +169,9 @@ export default function EvidenceTable({ data }) {
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40 hover:bg-slate-50"
+              className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40 hover:bg-slate-50 sm:px-3"
             >
-              Next ›
+              Berikutnya ›
             </button>
           </div>
         </div>

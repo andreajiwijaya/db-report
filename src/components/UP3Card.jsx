@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { ArrowUpRight } from 'lucide-react'
 import { calcUP3Stats, getMonthKey, getMonthlyPublicationStats, getPeriodDate } from '../utils/dataUtils'
 import ProgressBar from './ProgressBar'
 import StatusBadge from './StatusBadge'
@@ -24,11 +25,13 @@ export default function UP3Card({ up3, data, monthKey = null, isActive, onClick 
   return (
     <button
       onClick={onClick}
+      aria-label={`Buka detail ${up3.label}`}
+      aria-pressed={Boolean(isActive)}
       className={clsx(
-        'w-full rounded-2xl border border-slate-200/80 bg-white p-5 text-left shadow-[0_8px_24px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl',
+        'group w-full rounded-2xl border border-slate-200/80 bg-white p-5 text-left shadow-[0_8px_24px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2',
         isActive
-          ? 'ring-2 ring-blue-500 border-blue-500'
-          : 'hover:border-blue-200'
+          ? 'border-[#00529C] ring-2 ring-[#00529C]/20'
+          : ''
       )}
     >
       {/* Header */}
@@ -47,7 +50,7 @@ export default function UP3Card({ up3, data, monthKey = null, isActive, onClick 
       <div className="flex items-center justify-between mt-3 gap-3">
         <div className="flex flex-wrap gap-4">
           <div>
-            <p className="text-lg font-bold text-slate-800 leading-none">{stats.publicationCapaian}%</p>
+            <p className="text-lg font-bold tabular-nums text-slate-800 leading-none">{stats.publicationCapaian}%</p>
             <p className="text-xs text-slate-400 mt-0.5">capaian Siaran Pers</p>
           </div>
           <div>
@@ -58,9 +61,9 @@ export default function UP3Card({ up3, data, monthKey = null, isActive, onClick 
             <p className="text-xs text-slate-400 mt-0.5">Siaran Pers tercatat</p>
           </div>
         </div>
-        <p className="text-xs text-blue-700 bg-blue-50 px-2 py-1 rounded-lg border border-blue-100">
-          {stats.total} Siaran Pers
-        </p>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-sky-100 bg-sky-50 px-2.5 py-1.5 text-xs font-semibold text-[#00529C] transition-colors group-hover:border-[#00529C] group-hover:bg-[#00529C] group-hover:text-white">
+          Lihat detail <ArrowUpRight size={14} />
+        </span>
       </div>
     </button>
   )

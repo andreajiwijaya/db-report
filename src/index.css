@@ -33,6 +33,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 ::selection { color: #153e75; background: #dbeafe; }
 
+.skeleton-shimmer {
+  background: linear-gradient(100deg, #e2e8f0 30%, #f8fafc 48%, #e2e8f0 66%);
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.65s ease-in-out infinite;
+}
+
+.skeleton-shimmer-dark {
+  background-image: linear-gradient(100deg, rgba(255,255,255,.08) 30%, rgba(255,255,255,.24) 48%, rgba(255,255,255,.08) 66%);
+}
+
+@keyframes skeleton-shimmer {
+  to { background-position: -220% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer { animation: none; }
+}
+
 /* Shared surfaces keep charts, tables and summary panels visually consistent. */
 [class*="bg-white"][class*="border-slate-200"][class*="rounded"] {
   box-shadow: 0 1px 2px rgba(15, 23, 42, .025), 0 10px 28px rgba(15, 23, 42, .035);
@@ -67,7 +85,7 @@ input, select { transition: border-color 180ms ease, box-shadow 180ms ease, back
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   body { padding-bottom: 70px; }
 }
 

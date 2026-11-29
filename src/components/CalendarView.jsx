@@ -58,12 +58,12 @@ export default function CalendarView({ data = [] }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <PageHero eyebrow="Arsip waktu" title="Kalender Pengisian GForm" description={`${data.length} siaran diunggah pada ${eventsByDate.size} tanggal pengisian. Pilih tanggal untuk melihat detail.`}>
         <div className="flex flex-wrap items-center gap-2">
           <button onClick={jumpToLatest} className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm hover:bg-white/20">Data terbaru</button>
           <button onClick={() => moveMonth(-1)} aria-label="Bulan sebelumnya" className="rounded-xl border border-white/20 bg-white/10 p-2 text-white hover:bg-white/20"><ChevronLeft size={16} /></button>
-          <p className="min-w-32 text-center text-sm font-bold capitalize text-white">
+          <p className="min-w-28 text-center text-sm font-bold capitalize text-white sm:min-w-32">
             {cursor.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
           </p>
           <button onClick={() => moveMonth(1)} aria-label="Bulan berikutnya" className="rounded-xl border border-white/20 bg-white/10 p-2 text-white hover:bg-white/20"><ChevronRight size={16} /></button>
@@ -71,52 +71,60 @@ export default function CalendarView({ data = [] }) {
       </PageHero>
 
       {data.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">Belum ada Siaran Pers untuk ditampilkan pada kalender.</div>
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 sm:rounded-3xl sm:p-12">Belum ada Siaran Pers untuk ditampilkan pada kalender.</div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:rounded-3xl sm:p-6">
             <div className="mb-2 grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-wide text-slate-400 sm:mb-3 sm:gap-2 sm:text-xs">
               {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((day) => <div key={day}>{day}</div>)}
             </div>
             <div className="grid grid-cols-7 gap-1 sm:gap-2">
               {cells.map((cell, index) => {
-                if (!cell) return <div key={`empty-${index}`} className="min-h-14 rounded-lg bg-slate-50/80 sm:min-h-24 sm:rounded-xl" />
+                if (!cell) return <div key={`empty-${index}`} className="min-h-14 min-w-0 rounded-lg bg-slate-50/80 sm:min-h-24 sm:rounded-xl" />
                 const key = dateKey(cell)
                 const events = eventsByDate.get(key) || []
                 const isSelected = selectedDate === key
                 return (
-                  <button key={key} onClick={() => setSelectedDate(key)} className={`min-h-14 rounded-lg border p-1 text-left transition-colors sm:min-h-24 sm:rounded-xl sm:p-2 ${isSelected ? 'border-blue-400 bg-blue-50 ring-2 ring-blue-100' : 'border-slate-100 bg-white hover:border-blue-200 hover:bg-blue-50/40'}`}>
+                  <button
+                    key={key}
+                    onClick={() => setSelectedDate(key)}
+                    aria-pressed={isSelected}
+                    aria-label={`${formatTanggal(cell)}${events.length ? `, ${events.length} siaran diunggah` : ', tidak ada siaran diunggah'}`}
+                    title={events.length ? `${events.length} siaran diunggah` : 'Tidak ada siaran diunggah'}
+                    className={`min-h-14 min-w-0 overflow-hidden rounded-lg border p-1 text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-500 sm:min-h-24 sm:rounded-xl sm:p-2 ${isSelected ? 'border-[#00529C] bg-sky-50 ring-2 ring-sky-100' : 'border-slate-100 bg-white hover:border-sky-200 hover:bg-sky-50/40'}`}
+                  >
                     <span className={`text-xs font-semibold sm:text-sm ${isSelected ? 'text-blue-700' : 'text-slate-700'}`}>{cell.getDate()}</span>
                     {events.length > 0 && (
-                      <span className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-blue-700 sm:mt-3 sm:gap-1.5 sm:text-xs">
-                        <span className="h-2 w-2 rounded-full bg-blue-500" />{events.length} siaran diunggah
+                      <span className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-[#00529C] sm:mt-3 sm:gap-1.5 sm:px-2 sm:text-xs">
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#00529C] ring-2 ring-blue-100 sm:h-2 sm:w-2" />
+                        <span className="truncate">{events.length}<span className="hidden sm:inline">{' '}siaran</span></span>
                       </span>
                     )}
                   </button>
                 )
               })}
             </div>
-            <div className="mt-4 flex flex-wrap gap-4 text-xs text-slate-500">
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-500">
               <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-blue-500" />Ada pengisian GForm</span>
               <span>{firstDataDate ? `Data mulai ${formatTanggal(firstDataDate)}` : ''}</span>
               <span>{latestDataDate ? `Terakhir ${formatTanggal(latestDataDate)}` : ''}</span>
             </div>
           </div>
 
-          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div id="calendar-day-details" className="min-w-0 scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:rounded-3xl sm:p-5">
             <h3 className="font-bold text-slate-900">{selectedEvents.length ? formatTanggal(selectedEvents[0].timestampDate) : 'Pilih tanggal'}</h3>
             <p className="mt-1 text-sm text-slate-500">{selectedEvents.length ? `${selectedEvents.length} siaran diunggah pada tanggal ini` : 'Klik tanggal bertanda titik biru untuk melihat pengisian GForm.'}</p>
             <div className="mt-4 space-y-3">
               {selectedEvents.map((item) => (
-                <div key={item.id} className="rounded-2xl border border-slate-100 bg-slate-50 p-3">
+                <div key={item.id} className="rounded-2xl border border-slate-100 bg-slate-50 p-3 transition-colors hover:border-sky-100 hover:bg-sky-50/50">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-semibold leading-snug text-slate-800">{item.judul || 'Tanpa judul'}</p>
-                    <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${STATUS_COLOR[item.status].bg} ${STATUS_COLOR[item.status].text}`}>{getStatusLabel(item.status)}</span>
+                    <p className="min-w-0 wrap-break-word text-sm font-semibold leading-snug text-slate-800">{item.judul || 'Tanpa judul'}</p>
+                    <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-semibold ${STATUS_COLOR[item.status].bg} ${STATUS_COLOR[item.status].text}`}>{getStatusLabel(item.status)}</span>
                   </div>
-                  <p className="mt-2 text-xs text-slate-500">{item.up3Raw || item.up3 || '-'} · {item.tipe || 'Tipe tidak tersedia'}</p>
-                  <p className="mt-1 text-xs text-blue-700"><span className="font-semibold">Diisi GForm:</span> {formatTimestamp(item.timestamp)}</p>
-                  <p className="mt-1 text-xs text-slate-500"><span className="font-semibold">Periode siaran:</span> {formatTanggal(item.tanggal)}</p>
-                  {item.links?.find(Boolean) && <a href={item.links.find(Boolean)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900">Buka Siaran Pers <ExternalLink size={12} /></a>}
+                  <p className="mt-2 wrap-break-word text-xs text-slate-500">{item.up3Raw || item.up3 || '-'} · {item.tipe || 'Tipe tidak tersedia'}</p>
+                  <p className="mt-1 wrap-break-word text-xs text-blue-700"><span className="font-semibold">Diisi GForm:</span> {formatTimestamp(item.timestamp)}</p>
+                  <p className="mt-1 wrap-break-word text-xs text-slate-500"><span className="font-semibold">Periode siaran:</span> {formatTanggal(item.tanggal)}</p>
+                  {item.links?.find(Boolean) && <a href={item.links.find(Boolean)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-blue-100 bg-white px-3 text-xs font-semibold text-[#00529C] transition-all hover:border-[#00529C] hover:bg-[#00529C] hover:text-white">Buka Siaran Pers <ExternalLink size={12} /></a>}
                 </div>
               ))}
             </div>

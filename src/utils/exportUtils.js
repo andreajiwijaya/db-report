@@ -1,179 +1,149 @@
-import { jsPDF } from 'jspdf'
+import { MONTHLY_PUBLICATION_TARGET, UP3_LIST } from './constants'
+import { getMonthKey, getMonthlyPublicationStats, getPeriodDate } from './dataUtils'
 
-const PAGE_WIDTH = 210
-const PAGE_HEIGHT = 297
-const MARGIN = 14
-const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2
-
-const truncate = (value, length) => {
-  const text = String(value ?? '-')
-  return text.length > length ? `${text.slice(0, length - 1)}...` : text
+const COLORS = {
+  blue: '00529C',
+  cyan: '00AEEF',
+  yellow: 'FFD100',
+  navy: '102A43',
+  slate: '64748B',
+  border: 'D8E4EE',
+  paleBlue: 'EDF6FC',
+  white: 'FFFFFF',
+  redFill: 'FFF1F2',
+  redText: 'B42318',
+  yellowFill: 'FFF8E1',
+  yellowText: '9A5B00',
+  greenFill: 'E9F8F1',
+  greenText: '047857',
 }
 
-const addPageHeader = (doc, title, subtitle) => {
-  doc.setFillColor(29, 78, 216)
-  doc.rect(0, 0, PAGE_WIDTH, 24, 'F')
-  doc.setTextColor(255, 255, 255)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(16)
-  doc.text(title, MARGIN, 10)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8)
-  doc.text(subtitle, MARGIN, 17)
-  doc.setTextColor(51, 65, 85)
+const thinBorder = {
+  top: { style: 'thin', color: { rgb: COLORS.border } },
+  bottom: { style: 'thin', color: { rgb: COLORS.border } },
+  left: { style: 'thin', color: { rgb: COLORS.border } },
+  right: { style: 'thin', color: { rgb: COLORS.border } },
 }
 
-const addFooter = (doc, pageNumber) => {
-  doc.setDrawColor(226, 232, 240)
-  doc.line(MARGIN, PAGE_HEIGHT - 12, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 12)
-  doc.setTextColor(148, 163, 184)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(7)
-  doc.text('MonEv PLN v1.0 | Internal Use Only', MARGIN, PAGE_HEIGHT - 6)
-  doc.text(`Halaman ${pageNumber}`, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 6, { align: 'right' })
+function setCellStyle(sheet, row, column, style, XLSX) {
+  const address = XLSX.utils.encode_cell({ r: row, c: column })
+  if (!sheet[address]) sheet[address] = { t: 's', v: '' }
+  sheet[address].s = style
 }
 
-const drawChart = (doc, groups, target) => {
-  let y = 34
-  doc.setTextColor(30, 64, 175)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
-  doc.text('Grafik Realisasi Siaran Pers', MARGIN, y)
-  y += 5
-  doc.setTextColor(100, 116, 139)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8)
-  doc.text('Jumlah siaran pers berdasarkan unit dan bulan periode siaran.', MARGIN, y)
-  y += 8
-
-  const chartHeight = 18 + groups.length * 7
-  doc.setFillColor(248, 250, 252)
-  doc.setDrawColor(219, 234, 254)
-  doc.roundedRect(MARGIN, y, CONTENT_WIDTH, chartHeight, 2, 2, 'FD')
-
-  const labelWidth = 48
-  const valueWidth = 10
-  const barX = MARGIN + labelWidth
-  const barWidth = CONTENT_WIDTH - labelWidth - valueWidth - 5
-  const maxValue = Math.max(target, ...groups.map((group) => group.items.length), 1)
-  const targetX = barX + (target / maxValue) * barWidth
-  const rowHeight = Math.max(5, Math.min(7, (chartHeight - 8) / Math.max(groups.length, 1)))
-
-  groups.forEach((group, index) => {
-    const rowY = y + 7 + index * rowHeight
-    doc.setTextColor(51, 65, 85)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(6.5)
-    doc.text(truncate(`${group.unitLabel} - ${group.monthLabel}`, 28), MARGIN + 3, rowY + 2)
-    doc.setFillColor(226, 232, 240)
-    doc.roundedRect(barX, rowY - 2, barWidth, 4, 1, 1, 'F')
-    doc.setFillColor(37, 99, 235)
-    doc.roundedRect(barX, rowY - 2, Math.max(2, (group.items.length / maxValue) * barWidth), 4, 1, 1, 'F')
-    doc.setDrawColor(245, 158, 11)
-    doc.setLineDashPattern([1.5, 1.5], 0)
-    doc.line(targetX, rowY - 5, targetX, rowY + 5)
-    doc.setLineDashPattern([], 0)
-    doc.setTextColor(15, 23, 42)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(7)
-    doc.text(String(group.items.length), MARGIN + CONTENT_WIDTH - 4, rowY + 2, { align: 'right' })
+function createRealizationWorkbook(data, XLSX) {
+  const months = [...new Set(
+    data
+      .map(getPeriodDate)
+      .filter(Boolean)
+      .map(getMonthKey)
+      .filter(Boolean)
+  )].sort()
+  const hasMultipleYears = new Set(months.map((month) => month.slice(0, 4))).size > 1
+  const monthLabels = months.map((month) => {
+    const [year, monthNumber] = month.split('-').map(Number)
+    const label = new Date(year, monthNumber - 1, 1)
+      .toLocaleDateString('id-ID', { month: 'short' })
+      .toLocaleUpperCase('id-ID')
+    return hasMultipleYears ? `${label} ${year}` : label
   })
 
-  doc.setDrawColor(245, 158, 11)
-  doc.setLineDashPattern([1.5, 1.5], 0)
-  doc.line(targetX, y + chartHeight - 4, targetX, y + chartHeight + 3)
-  doc.setLineDashPattern([], 0)
-  doc.setTextColor(100, 116, 139)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(7)
-  doc.text(`Garis target: ${target} Siaran Pers`, targetX + 2, y + chartHeight + 3)
+  const rows = [
+    ['Realisasi Siaran Pers per Unit'],
+    [`Capaian dihitung dari jumlah Siaran Pers dibanding target ${MONTHLY_PUBLICATION_TARGET} Siaran Pers per bulan.`],
+    [],
+    ['Unit', ...monthLabels],
+    ...UP3_LIST.map((unit) => {
+      const stats = getMonthlyPublicationStats(data, unit.id)
+      return [
+        unit.label,
+        ...months.map((month) => {
+          const count = stats.get(month) || 0
+          const capaian = Math.round((count / MONTHLY_PUBLICATION_TARGET) * 100)
+          return `${count}\n${capaian}%`
+        }),
+      ]
+    }),
+  ]
 
-  return y + chartHeight + 14
-}
+  const worksheet = XLSX.utils.aoa_to_sheet(rows)
+  const lastColumn = months.length
+  const lastExcelColumn = XLSX.utils.encode_col(lastColumn)
+  const lastExcelRow = UP3_LIST.length + 4
+  const tableRange = `A4:${lastExcelColumn}${lastExcelRow}`
+  const titleStyle = {
+    fill: { fgColor: { rgb: COLORS.blue } },
+    font: { name: 'Aptos Display', sz: 16, bold: true, color: { rgb: COLORS.white } },
+    alignment: { vertical: 'center' },
+    border: { bottom: { style: 'medium', color: { rgb: COLORS.yellow } } },
+  }
+  const subtitleStyle = {
+    fill: { fgColor: { rgb: COLORS.paleBlue } },
+    font: { name: 'Aptos', sz: 10, color: { rgb: COLORS.slate }, italic: true },
+    alignment: { vertical: 'center' },
+    border: { bottom: { style: 'thin', color: { rgb: COLORS.cyan } } },
+  }
+  const headerStyle = {
+    fill: { fgColor: { rgb: COLORS.blue } },
+    font: { name: 'Aptos', sz: 10, bold: true, color: { rgb: COLORS.white } },
+    alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+    border: thinBorder,
+  }
 
-export function exportPublicationPDF({
-  groups,
-  target = 3,
-  filename = 'laporan-monitoring-siaran-pers.pdf',
-}) {
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
-  let pageNumber = 1
-  addPageHeader(doc, 'Laporan Monitoring Siaran Pers', 'PLN UID Riau & Kepri - Monitoring Siaran Pers')
-  let y = drawChart(doc, groups, target)
+  for (let column = 0; column <= lastColumn; column += 1) {
+    setCellStyle(worksheet, 0, column, titleStyle, XLSX)
+    setCellStyle(worksheet, 1, column, subtitleStyle, XLSX)
+    setCellStyle(worksheet, 3, column, headerStyle, XLSX)
+  }
 
-  const ensureSpace = (height) => {
-    if (y + height > PAGE_HEIGHT - 18) {
-      addFooter(doc, pageNumber)
-      doc.addPage()
-      pageNumber += 1
-      addPageHeader(doc, 'Laporan Monitoring Siaran Pers', 'PLN UID Riau & Kepri - Monitoring Siaran Pers')
-      y = 34
+  for (let row = 4; row < UP3_LIST.length + 4; row += 1) {
+    setCellStyle(worksheet, row, 0, {
+      fill: { fgColor: { rgb: COLORS.paleBlue } },
+      font: { name: 'Aptos', sz: 10, bold: true, color: { rgb: COLORS.navy } },
+      alignment: { vertical: 'center', wrapText: true },
+      border: thinBorder,
+    }, XLSX)
+
+    for (let column = 1; column <= lastColumn; column += 1) {
+      const count = Number(String(rows[row][column]).split('\n')[0])
+      const fill = count === 0 ? COLORS.redFill : count >= MONTHLY_PUBLICATION_TARGET ? COLORS.greenFill : COLORS.yellowFill
+      const color = count === 0 ? COLORS.redText : count >= MONTHLY_PUBLICATION_TARGET ? COLORS.greenText : COLORS.yellowText
+      setCellStyle(worksheet, row, column, {
+        fill: { fgColor: { rgb: fill } },
+        font: { name: 'Aptos', sz: 11, bold: true, color: { rgb: color } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+        border: thinBorder,
+      }, XLSX)
     }
   }
 
-  if (y > PAGE_HEIGHT - 30) {
-    addFooter(doc, pageNumber)
-    doc.addPage()
-    pageNumber += 1
-    addPageHeader(doc, 'Laporan Monitoring Siaran Pers', 'PLN UID Riau & Kepri - Monitoring Siaran Pers')
-    y = 34
+  worksheet['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: lastColumn } },
+  ]
+  worksheet['!cols'] = [{ wch: 28 }, ...months.map(() => ({ wch: 14 }))]
+  worksheet['!rows'] = [
+    { hpt: 34 },
+    { hpt: 25 },
+    { hpt: 8 },
+    { hpt: 26 },
+    ...UP3_LIST.map(() => ({ hpt: 36 })),
+  ]
+  worksheet['!autofilter'] = { ref: tableRange }
+
+  const workbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Realisasi Unit')
+  workbook.Props = {
+    Title: 'Realisasi Siaran Pers per Unit',
+    Subject: 'Realisasi dan capaian Siaran Pers per unit dan bulan',
+    Author: 'PLN UID Riau & Kepri',
   }
 
-  doc.setTextColor(30, 64, 175)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(12)
-  doc.text('Detail Pers per Unit dan Periode', MARGIN, y)
-  y += 8
-
-  groups.forEach((group) => {
-    ensureSpace(18)
-    doc.setFillColor(239, 246, 255)
-    doc.roundedRect(MARGIN, y, CONTENT_WIDTH, 9, 2, 2, 'F')
-    doc.setTextColor(30, 64, 175)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8)
-    doc.text(truncate(group.unitLabel, 42), MARGIN + 3, y + 5.5)
-    doc.setFont('helvetica', 'normal')
-    doc.setTextColor(71, 85, 105)
-    doc.text(`${group.monthLabel} - ${group.items.length} Siaran Pers`, PAGE_WIDTH - MARGIN - 3, y + 5.5, { align: 'right' })
-    y += 11
-
-    group.items.forEach((item, index) => {
-      ensureSpace(13)
-      if (index % 2 === 0) {
-        doc.setFillColor(248, 250, 252)
-        doc.rect(MARGIN, y - 3.5, CONTENT_WIDTH, 10, 'F')
-      }
-      doc.setTextColor(51, 65, 85)
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(7)
-      doc.text(String(index + 1), MARGIN + 2, y + 2)
-      doc.text(truncate(item.tanggalRaw || '-', 16), MARGIN + 10, y + 2)
-      doc.text(truncate(item.tipe || '-', 18), MARGIN + 39, y + 2)
-      doc.text(truncate(item.judul || '-', 70), MARGIN + 72, y + 2)
-      doc.text(`${item.links?.filter(Boolean).length || 0}/10`, PAGE_WIDTH - MARGIN - 3, y + 2, { align: 'right' })
-      y += 10
-    })
-    y += 4
-  })
-
-  addFooter(doc, pageNumber)
-  doc.save(filename)
+  return workbook
 }
 
-/**
- * Convert data array to an HTML table for callers that still need HTML output.
- */
-export function dataToHTMLTable(data, headers) {
-  if (!data || data.length === 0) {
-    return '<p style="text-align: center; color: #999;">Tidak ada data untuk diexport</p>'
-  }
-
-  const headerRow = headers.map((header) => `<th>${header}</th>`).join('')
-  const rows = data.map((row) => {
-    const cells = Object.values(row).map((cell) => `<td>${cell || '-'}</td>`).join('')
-    return `<tr>${cells}</tr>`
-  }).join('')
-
-  return `<table><thead><tr>${headerRow}</tr></thead><tbody>${rows}</tbody></table>`
+export async function downloadRealizationWorkbook(data, filename) {
+  const module = await import('xlsx-js-style')
+  const XLSX = module.default?.utils ? module.default : module
+  XLSX.writeFile(createRealizationWorkbook(data, XLSX), filename, { bookType: 'xlsx' })
 }

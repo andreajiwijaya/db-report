@@ -37,8 +37,8 @@ export default function FilterBar({ filters, onChange, tipeOptions = [] }) {
   const activeDateRange = filters.dateFrom || filters.dateTo
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 shadow-sm sm:p-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+    <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 shadow-sm sm:space-y-0 sm:p-4">
+      <div className="flex flex-wrap gap-2.5 sm:gap-3 lg:flex-nowrap lg:items-center">
         {/* Search */}
         <div className="group relative w-full lg:min-w-64 lg:flex-1">
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-blue-600" />
@@ -47,7 +47,7 @@ export default function FilterBar({ filters, onChange, tipeOptions = [] }) {
             placeholder="Cari judul, unit, atau tipe..."
             value={filters.search}
             onChange={(e) => set('search', e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-9 text-sm text-slate-700 shadow-sm outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-9 text-base text-slate-700 shadow-sm outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 sm:text-sm"
           />
           {filters.search && (
             <button
@@ -60,13 +60,13 @@ export default function FilterBar({ filters, onChange, tipeOptions = [] }) {
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:shrink-0">
-          <label className="relative">
+        <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:w-auto lg:shrink-0">
+          <label className="relative min-w-0">
             <span className="sr-only">Unit</span>
             <select
               value={filters.up3}
               onChange={(e) => set('up3', e.target.value)}
-              className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-8 text-sm text-slate-700 shadow-sm outline-none transition hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 lg:w-36"
+              className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-8 text-base text-slate-700 shadow-sm outline-none transition hover:border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 sm:text-sm lg:w-36"
             >
               <option value="all">Unit</option>
               {UP3_LIST.map((u) => (
@@ -76,12 +76,12 @@ export default function FilterBar({ filters, onChange, tipeOptions = [] }) {
             <ChevronDown size={14} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           </label>
 
-          <label className="relative">
+          <label className="relative min-w-0">
             <span className="sr-only">Status</span>
             <select
               value={filters.status}
               onChange={(e) => set('status', e.target.value)}
-              className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-8 text-sm text-slate-700 shadow-sm outline-none transition hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 lg:w-36"
+              className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-8 text-base text-slate-700 shadow-sm outline-none transition hover:border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 sm:text-sm lg:w-36"
             >
               <option value="all">Status</option>
               <option value="lengkap">Sudah Lengkap</option>
@@ -91,12 +91,12 @@ export default function FilterBar({ filters, onChange, tipeOptions = [] }) {
             <ChevronDown size={14} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           </label>
 
-          <label className="relative">
+          <label className="relative col-span-2 min-w-0 sm:col-span-1">
             <span className="sr-only">Tipe siaran</span>
             <select
               value={filters.tipe}
               onChange={(e) => set('tipe', e.target.value)}
-              className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-8 text-sm text-slate-700 shadow-sm outline-none transition hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 lg:w-44"
+              className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-8 text-base text-slate-700 shadow-sm outline-none transition hover:border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 sm:text-sm lg:w-44"
             >
               <option value="all">Tipe Siaran</option>
               {tipeOptions.map((tipe) => <option key={tipe} value={tipe}>{tipe}</option>)}
@@ -107,8 +107,11 @@ export default function FilterBar({ filters, onChange, tipeOptions = [] }) {
 
         {/* Date Range Toggle */}
         <button
+          type="button"
           onClick={() => setShowDateRange(!showDateRange)}
-          className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all lg:shrink-0 ${
+          aria-expanded={showDateRange}
+          aria-controls="filter-date-range"
+          className={`flex flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all lg:flex-none lg:shrink-0 ${
             showDateRange || filters.dateFrom || filters.dateTo
               ? 'border-blue-200 bg-blue-50 text-blue-700 shadow-sm'
               : 'border-slate-200 bg-white text-slate-600 shadow-sm hover:border-blue-200 hover:text-blue-700'
@@ -122,7 +125,7 @@ export default function FilterBar({ filters, onChange, tipeOptions = [] }) {
         {hasActiveFilter && (
           <button
             onClick={reset}
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-500 shadow-sm transition-all hover:border-red-200 hover:bg-red-50 hover:text-red-600 lg:shrink-0"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-500 shadow-sm transition-all hover:border-red-200 hover:bg-red-50 hover:text-red-600 lg:flex-none lg:shrink-0"
           >
             <X size={12} />
             Reset
@@ -132,7 +135,7 @@ export default function FilterBar({ filters, onChange, tipeOptions = [] }) {
 
       {/* Date Range Picker */}
       {showDateRange && (
-        <div className="flex flex-col gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <div id="filter-date-range" className="flex flex-col gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="flex items-center gap-2 text-xs font-semibold text-blue-800">
             <SlidersHorizontal size={14} />
             Atur tanggal
@@ -141,14 +144,14 @@ export default function FilterBar({ filters, onChange, tipeOptions = [] }) {
             type="date"
             value={formatDateForInput(filters.dateFrom)}
             onChange={(e) => set('dateFrom', e.target.value ? new Date(e.target.value) : undefined)}
-            className="w-full rounded-lg border border-blue-100 bg-white px-2.5 py-2 text-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 sm:w-auto"
+            className="w-full rounded-lg border border-blue-100 bg-white px-2.5 py-2 text-base outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 sm:w-auto sm:text-xs"
           />
-          <span className="text-xs text-slate-500">sampai</span>
+          <span className="text-center text-xs text-slate-500 sm:text-left">sampai</span>
           <input
             type="date"
             value={formatDateForInput(filters.dateTo)}
             onChange={(e) => set('dateTo', e.target.value ? new Date(e.target.value) : undefined)}
-            className="w-full rounded-lg border border-blue-100 bg-white px-2.5 py-2 text-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 sm:w-auto"
+            className="w-full rounded-lg border border-blue-100 bg-white px-2.5 py-2 text-base outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 sm:w-auto sm:text-xs"
           />
         </div>
       )}
