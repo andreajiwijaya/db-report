@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ClipboardList, Clock3 } from 'lucide-react'
 
 import Sidebar from '../components/Sidebar'
-import TopBar from '../components/TopBar'
 import FilterBar from '../components/FilterBar'
 import EvidenceTable from '../components/EvidenceTable'
 import ActivityFeed from '../components/ActivityFeed'
@@ -118,36 +117,11 @@ export default function Dashboard() {
     )
   }
 
-  const contentTitle = {
-    dashboard: 'Dashboard Monitoring',
-    'unit-performance': 'Performa Unit',
-    evidence: 'Siaran Pers',
-    activity: 'Log Aktivitas',
-    calendar: 'Kalender',
-  }[activeMenu] ?? 'Dashboard Monitoring'
-
-  const contentSubtitle = {
-    dashboard: 'Ringkasan cepat status Siaran Pers seluruh unit',
-    'unit-performance': 'Analitik kelengkapan dan status Siaran Pers per unit',
-    evidence: 'Daftar Siaran Pers lengkap dengan filter dan status',
-    activity: 'Aktivitas terbaru Siaran Pers dan item yang perlu follow-up',
-    calendar: 'Tampilan kalender untuk melihat sebaran Siaran Pers per tanggal',
-  }[activeMenu] ?? 'Ringkasan Siaran Pers'
-
   return (
     <div className="flex min-h-dvh bg-transparent">
       <Sidebar activeMenu={activeMenu} setActiveMenu={handleMenuChange} data={filteredData} rawData={rawData} />
 
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-        <TopBar
-          title={contentTitle}
-          subtitle={contentSubtitle}
-          data={filteredData}
-          realizationData={rawData}
-          activeMenu={activeMenu}
-          currentMonthKey={currentMonthKey}
-        />
-
         <main className="relative flex-1 overflow-auto">
           {loading && rawData.length > 0 && (
             <div className="pointer-events-none absolute inset-0 z-30 bg-white/45 backdrop-blur-[1px]">

@@ -1,5 +1,6 @@
 import { UP3_LIST, MONTHLY_PUBLICATION_TARGET } from '../utils/constants'
 import { getMonthlyCompletionStats, getPeriodDate } from '../utils/dataUtils'
+import TopBar from './TopBar'
 
 function monthLabel(key) {
   const [year, month] = key.split('-').map(Number)
@@ -16,10 +17,15 @@ export default function UP3ProgressChart({ rawData, currentMonthKey }) {
   ].filter(Boolean))].sort()
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:border-sky-200 hover:shadow-md">
-      <div className="mb-5">
-        <h3 className="text-lg font-bold text-slate-900">Realisasi Siaran Pers per Unit</h3>
-        <p className="text-sm text-slate-500">Capaian dihitung dari jumlah Siaran Pers lengkap dibanding target {MONTHLY_PUBLICATION_TARGET} per bulan.</p>
+    <div className="relative rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:border-sky-200 hover:shadow-md">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-lg font-bold text-slate-900">Realisasi Siaran Pers per Unit</h3>
+          <p className="text-sm text-slate-500">Capaian dihitung dari jumlah Siaran Pers lengkap dibanding target {MONTHLY_PUBLICATION_TARGET} per bulan.</p>
+        </div>
+        <div className="shrink-0">
+          <TopBar realizationData={rawData} currentMonthKey={currentMonthKey} />
+        </div>
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-180 w-full text-sm">

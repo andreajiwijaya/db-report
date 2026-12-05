@@ -1,5 +1,6 @@
 import { MONTHLY_PUBLICATION_TARGET, UP3_LIST } from './constants'
 import { getMonthKey, getMonthlyCompletionStats, getPeriodDate } from './dataUtils'
+import Papa from 'papaparse'
 
 const COLORS = {
   blue: '00529C',
@@ -31,8 +32,8 @@ function setCellStyle(sheet, row, column, style, XLSX) {
   sheet[address].s = style
 }
 
-function createRealizationWorkbook(data, XLSX, currentMonthKey) {
-  const months = [...new Set([
+function getRealizationMonths(data, currentMonthKey) {
+  return [...new Set([
     currentMonthKey,
     ...data
       .map(getPeriodDate)
@@ -40,14 +41,22 @@ function createRealizationWorkbook(data, XLSX, currentMonthKey) {
       .map(getMonthKey)
       .filter(Boolean),
   ].filter(Boolean))].sort()
+}
+
+function getRealizationMonthLabels(months) {
   const hasMultipleYears = new Set(months.map((month) => month.slice(0, 4))).size > 1
-  const monthLabels = months.map((month) => {
+  return months.map((month) => {
     const [year, monthNumber] = month.split('-').map(Number)
     const label = new Date(year, monthNumber - 1, 1)
       .toLocaleDateString('id-ID', { month: 'short' })
       .toLocaleUpperCase('id-ID')
     return hasMultipleYears ? `${label} ${year}` : label
   })
+}
+
+function createRealizationWorkbook(data, XLSX, currentMonthKey) {
+  const months = getRealizationMonths(data, currentMonthKey)
+  const monthLabels = getRealizationMonthLabels(months)
 
   const rows = [
     ['Realisasi Siaran Pers per Unit'],
@@ -147,4 +156,37 @@ export async function downloadRealizationWorkbook(data, filename, currentMonthKe
   const module = await import('xlsx-js-style')
   const XLSX = module.default?.utils ? module.default : module
   XLSX.writeFile(createRealizationWorkbook(data, XLSX, currentMonthKey), filename, { bookType: 'xlsx' })
+}
+
+export function downloadRealizationCsv(data, filename, currentMonthKey) {
+  const months = getRealizationMonths(data, currentMonthKey)
+  const monthLabels = getRealizationMonthLabels(months)
+  const rows = [
+    ['Unit', ...monthLabels.flatMap((label) => [`${label} - Lengkap`, `${label} - Capaian (%)`])],
+    ...UP3_LIST.map((unit) => {
+      const stats = getMonthlyCompletionStats(data, unit.id)
+      return [
+        unit.label,
+        ...months.flatMap((month) => {
+          const count = stats.get(month) || 0
+          return [count, Math.round((count / MONTHLY_PUBLICATION_TARGET) * 100)]
+        }),
+      ]
+    }),
+  ]
+  const csv = `\uFEFF${Papa.unparse(rows)}`
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.style.display = 'none'
+  document.body.appendChild(link)
+
+  try {
+    link.click()
+  } finally {
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
 }

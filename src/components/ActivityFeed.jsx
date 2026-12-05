@@ -82,7 +82,7 @@ export default function ActivityFeed({ data = [] }) {
             { label: 'Perlu tindak lanjut', value: incompleteCount, detail: 'belum lengkap', tone: 'amber' },
             { label: 'Sudah lengkap', value: completeCount, detail: 'siap direkap', tone: 'emerald' },
             { label: 'Capaian Siaran Pers', value: `${publicationCapaian}%`, detail: `${completeCount}/${publicationTarget} Siaran Pers lengkap`, tone: 'blue' },
-          ].map((item) => {
+            ].map((item) => {
             const tone = {
               blue: 'border-blue-100 bg-blue-50/70 text-blue-700',
               amber: 'border-amber-100 bg-amber-50/70 text-amber-700',
