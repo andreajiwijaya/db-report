@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { ChevronLeft, FileText, CheckCircle, AlertTriangle, BarChart3, ListChecks } from 'lucide-react'
 import { calcUP3Stats, getMonthKey, getMonthlyUP3Stats, getPeriodDate } from '../utils/dataUtils'
-import { UP3_LIST } from '../utils/constants'
+import { MONTHLY_PUBLICATION_TARGET, UP3_LIST } from '../utils/constants'
 import StatCard from './StatCard'
 import UP3StatusChart from './UP3StatusChart'
 import EvidenceTable from './EvidenceTable'
 
-export default function UP3DetailView({ up3Id, data, historicalData = data, currentMonthLabel, onBack }) {
+export default function UP3DetailView({ up3Id, data, historicalData = data, currentMonthLabel, currentMonthKey, onBack }) {
   const [activeTab, setActiveTab] = useState('overview')
   const unit = UP3_LIST.find((item) => item.id === up3Id)
   if (!unit) return null
@@ -16,6 +16,15 @@ export default function UP3DetailView({ up3Id, data, historicalData = data, curr
   const unitData = data.filter((item) => item.up3 === up3Id)
   const allUnitData = sourceData.filter((item) => item.up3 === up3Id)
   const monthlyStats = getMonthlyUP3Stats(sourceData, up3Id)
+  if (currentMonthKey && !monthlyStats.some((month) => month.monthKey === currentMonthKey)) {
+    const [year, month] = currentMonthKey.split('-').map(Number)
+    monthlyStats.unshift({
+      monthKey: currentMonthKey,
+      label: currentMonthLabel || new Date(year, month - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }),
+      ...calcUP3Stats([], up3Id),
+      publicationTarget: MONTHLY_PUBLICATION_TARGET,
+    })
+  }
   const evidenceByMonth = Array.from(
     allUnitData.reduce((groups, item) => {
       const monthDate = getPeriodDate(item)

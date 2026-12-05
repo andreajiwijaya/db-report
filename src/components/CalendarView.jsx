@@ -1,11 +1,16 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
-import { formatTanggal, formatTimestamp } from '../utils/dataUtils'
+import { formatTanggal, formatTimestamp, getMonthKey } from '../utils/dataUtils'
 import { getStatusLabel, STATUS_COLOR } from '../utils/constants'
 import PageHero from './PageHero'
 
 function startOfMonth(date) {
   return new Date(date.getFullYear(), date.getMonth(), 1)
+}
+
+function dateFromMonthKey(monthKey) {
+  const [year, month] = monthKey.split('-').map(Number)
+  return new Date(year, month - 1, 1)
 }
 
 function dateKey(date) {
@@ -16,7 +21,7 @@ function daysInMonth(date) {
   return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
 }
 
-export default function CalendarView({ data = [] }) {
+export default function CalendarView({ data = [], currentMonthKey = getMonthKey(new Date()) }) {
   const firstDataDate = useMemo(
     () => data.filter((item) => item.timestampDate).sort((a, b) => a.timestampDate - b.timestampDate)[0]?.timestampDate,
     [data]
@@ -25,8 +30,8 @@ export default function CalendarView({ data = [] }) {
     () => data.filter((item) => item.timestampDate).sort((a, b) => b.timestampDate - a.timestampDate)[0]?.timestampDate,
     [data]
   )
-  const [cursor, setCursor] = useState(() => startOfMonth(latestDataDate || new Date()))
-  const [selectedDate, setSelectedDate] = useState(() => latestDataDate ? dateKey(latestDataDate) : null)
+  const [cursor, setCursor] = useState(() => dateFromMonthKey(currentMonthKey))
+  const [selectedDate, setSelectedDate] = useState(null)
 
   const eventsByDate = useMemo(() => {
     const map = new Map()

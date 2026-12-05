@@ -54,7 +54,12 @@ export default function Dashboard() {
   const globalStats = useMemo(() => calcGlobalStats(filteredData), [filteredData])
   const currentMonthStats = useMemo(() => calcGlobalStats(currentMonthData), [currentMonthData])
   const monthSummary = useMemo(() => {
-    const map = new Map()
+    const map = new Map([[currentMonthKey, {
+      key: currentMonthKey,
+      label: currentMonthLabel,
+      count: 0,
+      complete: 0,
+    }]])
 
     filteredData.forEach((item) => {
       const date = getPeriodDate(item)
@@ -63,14 +68,16 @@ export default function Dashboard() {
       const label = date.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
 
       if (!map.has(key)) {
-        map.set(key, { key, label, count: 0 })
+        map.set(key, { key, label, count: 0, complete: 0 })
       }
 
-      map.get(key).count += 1
+      const month = map.get(key)
+      month.count += 1
+      if (item.status === 'lengkap') month.complete += 1
     })
 
-    return Array.from(map.values())
-  }, [filteredData])
+    return Array.from(map.values()).sort((a, b) => b.key.localeCompare(a.key))
+  }, [filteredData, currentMonthKey, currentMonthLabel])
 
   const handleUP3Click = (up3Id) => {
     setActiveUP3(up3Id)
@@ -157,6 +164,7 @@ export default function Dashboard() {
                 data={currentMonthData}
                 historicalData={rawData}
                 currentMonthLabel={currentMonthLabel}
+                currentMonthKey={currentMonthKey}
                 onBack={() => {
                   setActiveUP3(null)
                   setFilters((current) => ({ ...current, up3: 'all' }))
@@ -207,15 +215,25 @@ export default function Dashboard() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {monthSummary.map((item) => (
-                      <div key={item.key} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                        <div className="flex items-center justify-between mb-3">
-                          <p className="text-sm font-semibold text-slate-700">{item.label}</p>
-                          <span className="w-2.5 h-2.5 rounded-full bg-blue-400" />
+                      <div key={item.key} className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                          <p className="font-semibold capitalize text-slate-800">{item.label}</p>
+                          {item.key === currentMonthKey && (
+                            <span className="shrink-0 rounded-full bg-blue-100 px-2 py-1 text-[10px] font-semibold text-blue-700">Bulan aktif</span>
+                          )}
                         </div>
-                        <p className="text-2xl font-bold text-slate-900">{item.count}</p>
-                        <p className="text-xs text-slate-500 mt-1">Siaran Pers diisi pada bulan tersebut</p>
+                        <div className="grid grid-cols-2 divide-x divide-slate-200">
+                          <div className="pr-3">
+                            <p className="text-xs font-medium text-slate-500">Diisi</p>
+                            <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{item.count}</p>
+                          </div>
+                          <div className="pl-4">
+                            <p className="text-xs font-medium text-slate-500">Lengkap</p>
+                            <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">{item.complete}</p>
+                          </div>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -229,6 +247,7 @@ export default function Dashboard() {
                   data={currentMonthData}
                   historicalData={rawData}
                   currentMonthLabel={currentMonthLabel}
+                  currentMonthKey={currentMonthKey}
                   onBack={() => {
                     setActiveUP3(null)
                     setFilters((current) => ({ ...current, up3: 'all' }))
@@ -281,7 +300,11 @@ export default function Dashboard() {
             ) : activeMenu === 'activity' ? (
               <ActivityFeed data={filteredData} />
             ) : activeMenu === 'calendar' ? (
-              <CalendarView key={filteredData.map((item) => item.id).join('-')} data={filteredData} />
+              <CalendarView
+                key={`${currentMonthKey}-${filteredData.map((item) => item.id).join('-')}`}
+                data={filteredData}
+                currentMonthKey={currentMonthKey}
+              />
             ) : null}
           </div>
         </main>
