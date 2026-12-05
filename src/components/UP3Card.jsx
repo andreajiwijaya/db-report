@@ -40,7 +40,7 @@ export default function UP3Card({ up3, data, monthKey = null, isActive, onClick 
           <p className="font-semibold text-slate-800 text-sm sm:text-[15px] leading-tight">{up3.label}</p>
           <p className="text-xs text-slate-400 mt-0.5">{up3.area}</p>
         </div>
-        <StatusBadge status={cardStatus} />
+        <StatusBadge status={cardStatus} showDot={false} />
       </div>
 
       {/* Progress */}
