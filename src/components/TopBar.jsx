@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Download, FileSpreadsheet, CalendarDays } from 'lucide-react'
 import { downloadRealizationWorkbook } from '../utils/exportUtils'
 
-export default function TopBar({ title, subtitle, data = [], realizationData = data, activeMenu = 'dashboard' }) {
+export default function TopBar({ title, subtitle, data = [], realizationData = data, activeMenu = 'dashboard', currentMonthKey }) {
   const [exportOpen, setExportOpen] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [exportError, setExportError] = useState('')
@@ -17,7 +17,7 @@ export default function TopBar({ title, subtitle, data = [], realizationData = d
     setIsExporting(true)
     setExportError('')
     try {
-      await downloadRealizationWorkbook(dataset, filename)
+      await downloadRealizationWorkbook(dataset, filename, currentMonthKey)
       setExportOpen(false)
     } catch (error) {
       console.error('Gagal mengekspor realisasi ke Excel:', error)

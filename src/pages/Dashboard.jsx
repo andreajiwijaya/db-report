@@ -43,25 +43,12 @@ export default function Dashboard() {
   const { rawData, loading, error, refetch } = useMonevData()
   const filterDateAccessor = activeMenu === 'evidence' ? getPeriodDate : getPublicationDate
   const filteredData = useFilteredData(rawData, filters, filterDateAccessor)
-  const latestMonthKey = useMemo(() => {
-    const latestDate = rawData
-      .map(getPeriodDate)
-      .filter(Boolean)
-      .reduce((latest, date) => (!latest || date > latest ? date : latest), null)
-    return getMonthKey(latestDate)
-  }, [rawData])
+  const currentMonthKey = getMonthKey(currentDateTime)
   const currentMonthData = useMemo(
-    () => latestMonthKey
-      ? rawData.filter((item) => getMonthKey(getPeriodDate(item)) === latestMonthKey)
-      : [],
-    [rawData, latestMonthKey]
+    () => rawData.filter((item) => getMonthKey(getPeriodDate(item)) === currentMonthKey),
+    [rawData, currentMonthKey]
   )
-  const currentMonthLabel = useMemo(() => {
-    const currentMonth = currentMonthData.map(getPeriodDate).find(Boolean)
-    return currentMonth
-      ? currentMonth.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
-      : 'berjalan'
-  }, [currentMonthData])
+  const currentMonthLabel = currentDateTime.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
   const tipeOptions = useMemo(() => [...new Set(rawData.map((item) => item.tipe).filter(Boolean))].sort(), [rawData])
 
   const globalStats = useMemo(() => calcGlobalStats(filteredData), [filteredData])
@@ -151,6 +138,7 @@ export default function Dashboard() {
           data={filteredData}
           realizationData={rawData}
           activeMenu={activeMenu}
+          currentMonthKey={currentMonthKey}
         />
 
         <main className="relative flex-1 overflow-auto">
@@ -185,8 +173,8 @@ export default function Dashboard() {
                 />
 
                 <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-                  <UP3ProgressChart rawData={rawData} />
-                  <UP3CompletionTable data={currentMonthData} monthLabel={currentMonthLabel} monthKey={latestMonthKey} />
+                  <UP3ProgressChart rawData={rawData} currentMonthKey={currentMonthKey} />
+                  <UP3CompletionTable data={currentMonthData} monthLabel={currentMonthLabel} monthKey={currentMonthKey} />
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
@@ -265,7 +253,7 @@ export default function Dashboard() {
                         key={up3.id}
                         up3={up3}
                         data={rawData}
-                        monthKey={latestMonthKey}
+                        monthKey={currentMonthKey}
                         isActive={false}
                         onClick={() => handleUP3Click(up3.id)}
                       />

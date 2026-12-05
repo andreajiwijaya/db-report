@@ -1,5 +1,5 @@
 import { MONTHLY_PUBLICATION_TARGET, UP3_LIST } from './constants'
-import { getMonthKey, getMonthlyPublicationStats, getPeriodDate } from './dataUtils'
+import { getMonthKey, getMonthlyCompletionStats, getPeriodDate } from './dataUtils'
 
 const COLORS = {
   blue: '00529C',
@@ -31,14 +31,15 @@ function setCellStyle(sheet, row, column, style, XLSX) {
   sheet[address].s = style
 }
 
-function createRealizationWorkbook(data, XLSX) {
-  const months = [...new Set(
-    data
+function createRealizationWorkbook(data, XLSX, currentMonthKey) {
+  const months = [...new Set([
+    currentMonthKey,
+    ...data
       .map(getPeriodDate)
       .filter(Boolean)
       .map(getMonthKey)
-      .filter(Boolean)
-  )].sort()
+      .filter(Boolean),
+  ].filter(Boolean))].sort()
   const hasMultipleYears = new Set(months.map((month) => month.slice(0, 4))).size > 1
   const monthLabels = months.map((month) => {
     const [year, monthNumber] = month.split('-').map(Number)
@@ -50,11 +51,11 @@ function createRealizationWorkbook(data, XLSX) {
 
   const rows = [
     ['Realisasi Siaran Pers per Unit'],
-    [`Capaian dihitung dari jumlah Siaran Pers dibanding target ${MONTHLY_PUBLICATION_TARGET} Siaran Pers per bulan.`],
+    [`Capaian dihitung dari jumlah Siaran Pers lengkap dibanding target ${MONTHLY_PUBLICATION_TARGET} per bulan.`],
     [],
     ['Unit', ...monthLabels],
     ...UP3_LIST.map((unit) => {
-      const stats = getMonthlyPublicationStats(data, unit.id)
+      const stats = getMonthlyCompletionStats(data, unit.id)
       return [
         unit.label,
         ...months.map((month) => {
@@ -142,8 +143,8 @@ function createRealizationWorkbook(data, XLSX) {
   return workbook
 }
 
-export async function downloadRealizationWorkbook(data, filename) {
+export async function downloadRealizationWorkbook(data, filename, currentMonthKey) {
   const module = await import('xlsx-js-style')
   const XLSX = module.default?.utils ? module.default : module
-  XLSX.writeFile(createRealizationWorkbook(data, XLSX), filename, { bookType: 'xlsx' })
+  XLSX.writeFile(createRealizationWorkbook(data, XLSX, currentMonthKey), filename, { bookType: 'xlsx' })
 }

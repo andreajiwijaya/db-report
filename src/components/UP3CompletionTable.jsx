@@ -1,4 +1,4 @@
-import { getMonthlyPublicationStats } from '../utils/dataUtils'
+import { getMonthlyCompletionStats } from '../utils/dataUtils'
 import { UP3_LIST } from '../utils/constants'
 
 export default function UP3CompletionTable({ data = [], monthLabel = 'bulan terbaru', monthKey = null }) {
@@ -7,14 +7,16 @@ export default function UP3CompletionTable({ data = [], monthLabel = 'bulan terb
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="text-lg font-bold text-slate-900">Capaian Siaran Pers per Unit</h3>
-          <p className="text-sm text-slate-500">Realisasi bulan {monthLabel}, dibanding target 3 Siaran Pers</p>
+          <p className="text-sm text-slate-500">Siaran Pers lengkap bulan {monthLabel}, dibanding target 3 Siaran Pers</p>
         </div>
       </div>
 
       <div className="space-y-3">
         {UP3_LIST.map((up3) => {
-          const monthlyStats = getMonthlyPublicationStats(data, up3.id)
-          const realisasi = monthKey ? monthlyStats.get(monthKey) || 0 : data.filter((item) => item.up3 === up3.id).length
+          const monthlyStats = getMonthlyCompletionStats(data, up3.id)
+          const realisasi = monthKey
+            ? monthlyStats.get(monthKey) || 0
+            : Array.from(monthlyStats.values()).reduce((total, count) => total + count, 0)
           const target = 3
           const capaian = Math.round((realisasi / target) * 100)
           return (

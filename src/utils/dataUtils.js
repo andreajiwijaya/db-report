@@ -290,6 +290,20 @@ export function getMonthlyPublicationStats(data, up3Id) {
   return byMonth
 }
 
+export function getMonthlyCompletionStats(data, up3Id) {
+  const byMonth = new Map()
+
+  data.forEach((row) => {
+    const date = getPeriodDate(row)
+    if (row.up3 !== up3Id || row.status !== 'lengkap' || !date) return
+
+    const key = getMonthKey(date)
+    byMonth.set(key, (byMonth.get(key) || 0) + 1)
+  })
+
+  return byMonth
+}
+
 export function getMonthlyUP3Stats(data, up3Id) {
   const monthKeys = new Set(
     data

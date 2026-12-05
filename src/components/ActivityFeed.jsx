@@ -1,8 +1,7 @@
 import { AlertTriangle, ArrowUpRight, CalendarRange, CheckCircle2, Clock3, Link2, ListChecks } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { formatTanggal, formatTimestamp, getPublicationDate } from '../utils/dataUtils'
-import { MONTHLY_PUBLICATION_TARGET } from '../utils/constants'
-import { getStatusLabel } from '../utils/constants'
+import { formatTanggal, formatTimestamp, getMonthKey, getPeriodDate, getPublicationDate } from '../utils/dataUtils'
+import { getStatusLabel, MONTHLY_PUBLICATION_TARGET, UP3_LIST } from '../utils/constants'
 
 export default function ActivityFeed({ data = [] }) {
   const [currentDateTime, setCurrentDateTime] = useState(() => new Date())
@@ -23,14 +22,16 @@ export default function ActivityFeed({ data = [] }) {
 
   const incompleteCount = data.filter((item) => item.status !== 'lengkap').length
   const completeCount = data.filter((item) => item.status === 'lengkap').length
-  const publicationMonths = new Set(
+  const publicationMonthKeys = new Set(
     data
-      .map(getPublicationDate)
+      .map(getPeriodDate)
       .filter(Boolean)
-      .map((date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`)
-  ).size
-  const publicationTarget = publicationMonths * MONTHLY_PUBLICATION_TARGET
-  const publicationCapaian = publicationTarget > 0 ? Math.round((data.length / publicationTarget) * 100) : 0
+      .map(getMonthKey)
+  )
+  publicationMonthKeys.add(getMonthKey(currentDateTime))
+  const publicationMonths = publicationMonthKeys.size
+  const publicationTarget = UP3_LIST.length * MONTHLY_PUBLICATION_TARGET * publicationMonths
+  const publicationCapaian = publicationTarget > 0 ? Math.round((completeCount / publicationTarget) * 100) : 0
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_40px_rgba(15,23,42,0.06)] sm:rounded-3xl">
       <div className="relative overflow-hidden border-b border-slate-200/80 bg-linear-to-br from-slate-950 via-blue-950 to-blue-800 px-4 py-5 sm:px-7 sm:py-6">
@@ -80,7 +81,7 @@ export default function ActivityFeed({ data = [] }) {
             { label: 'Total aktivitas', value: data.length, detail: 'Siaran Pers tercatat', tone: 'blue' },
             { label: 'Perlu tindak lanjut', value: incompleteCount, detail: 'belum lengkap', tone: 'amber' },
             { label: 'Sudah lengkap', value: completeCount, detail: 'siap direkap', tone: 'emerald' },
-            { label: 'Capaian Siaran Pers', value: `${publicationCapaian}%`, detail: `${data.length}/${publicationTarget} Siaran Pers`, tone: 'blue' },
+            { label: 'Capaian Siaran Pers', value: `${publicationCapaian}%`, detail: `${completeCount}/${publicationTarget} Siaran Pers lengkap`, tone: 'blue' },
           ].map((item) => {
             const tone = {
               blue: 'border-blue-100 bg-blue-50/70 text-blue-700',
