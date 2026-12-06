@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { ChevronLeft, FileText, CheckCircle, AlertTriangle, BarChart3, ListChecks } from 'lucide-react'
-import { calcUP3Stats, getMonthKey, getMonthlyUP3Stats, getPeriodDate } from '../utils/dataUtils'
-import { MONTHLY_PUBLICATION_TARGET, UP3_LIST } from '../utils/constants'
-import StatCard from './StatCard'
+import { calcUP3Stats, getMonthKey, getMonthlyUP3Stats, getPeriodDate } from '../../utils/dataUtils'
+import { MONTHLY_PUBLICATION_TARGET, REQUIRED_LINKS, TOTAL_LINKS, UP3_LIST } from '../../utils/constants'
+import StatCard from '../ui/StatCard'
 import UP3StatusChart from './UP3StatusChart'
 import EvidenceTable from './EvidenceTable'
 
@@ -160,7 +160,7 @@ export default function UP3DetailView({ up3Id, data, historicalData = data, curr
               <p className="mb-3 text-sm font-semibold text-blue-900">Total Link Terisi</p>
               <p className="text-3xl font-bold text-blue-900">{stats.totalLinks}</p>
               <p className="mt-2 text-xs text-blue-700">
-                Dari maksimal {stats.total * 10} link ({stats.total} Siaran Pers × 10 link)
+                Dari maksimal {stats.total * TOTAL_LINKS} link ({stats.total} Siaran Pers × {TOTAL_LINKS} link)
               </p>
             </div>
             <div className="rounded-2xl border border-yellow-200 bg-linear-to-br from-yellow-50 to-yellow-100 p-5">
@@ -169,7 +169,7 @@ export default function UP3DetailView({ up3Id, data, historicalData = data, curr
                 {stats.total > 0 ? (stats.totalLinks / stats.total).toFixed(1) : '0'}
               </p>
               <p className="mt-2 text-xs text-yellow-700">
-                Minimal 6 dari 10 link harus terisi agar Siaran Pers dianggap lengkap
+                Minimal {REQUIRED_LINKS} dari {TOTAL_LINKS} link harus terisi agar Siaran Pers dianggap lengkap
               </p>
             </div>
           </div>

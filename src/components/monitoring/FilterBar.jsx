@@ -1,5 +1,5 @@
 import { Search, X, Calendar, SlidersHorizontal, ChevronDown } from 'lucide-react'
-import { UP3_LIST } from '../utils/constants'
+import { UP3_LIST } from '../../utils/constants'
 import { useState } from 'react'
 
 export default function FilterBar({ filters, onChange, tipeOptions = [] }) {
@@ -19,19 +19,30 @@ export default function FilterBar({ filters, onChange, tipeOptions = [] }) {
   const reset = () =>
     onChange({ up3: 'all', bulan: 'all', tipe: 'all', status: 'all', search: '', dateFrom: undefined, dateTo: undefined })
 
+  const parseLocalDateInput = (value) => {
+    if (!value) return undefined
+    const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/)
+    if (!match) return undefined
+    const [, year, month, day] = match
+    const parsed = new Date(Number(year), Number(month) - 1, Number(day))
+    return isNaN(parsed.getTime()) ? undefined : parsed
+  }
+
   const formatDateForInput = (date) => {
     if (!date) return ''
-    return date instanceof Date ? date.toISOString().split('T')[0] : date
+    if (!(date instanceof Date)) return String(date)
+    if (isNaN(date.getTime())) return ''
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
   }
 
   const formatDateDisplay = (date) => {
     if (!date) return ''
-    try {
-      const d = new Date(date)
-      return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-    } catch {
-      return ''
-    }
+    const d = date instanceof Date ? date : parseLocalDateInput(date) ?? new Date(date)
+    if (isNaN(d.getTime())) return ''
+    return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
   }
 
   const activeDateRange = filters.dateFrom || filters.dateTo
@@ -143,14 +154,14 @@ export default function FilterBar({ filters, onChange, tipeOptions = [] }) {
           <input
             type="date"
             value={formatDateForInput(filters.dateFrom)}
-            onChange={(e) => set('dateFrom', e.target.value ? new Date(e.target.value) : undefined)}
+            onChange={(e) => set('dateFrom', parseLocalDateInput(e.target.value))}
             className="w-full rounded-lg border border-blue-100 bg-white px-2.5 py-2 text-base outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 sm:w-auto sm:text-xs"
           />
           <span className="text-center text-xs text-slate-500 sm:text-left">sampai</span>
           <input
             type="date"
             value={formatDateForInput(filters.dateTo)}
-            onChange={(e) => set('dateTo', e.target.value ? new Date(e.target.value) : undefined)}
+            onChange={(e) => set('dateTo', parseLocalDateInput(e.target.value))}
             className="w-full rounded-lg border border-blue-100 bg-white px-2.5 py-2 text-base outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 sm:w-auto sm:text-xs"
           />
         </div>

@@ -1,6 +1,6 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
-import { calcUP3Stats } from '../utils/dataUtils'
-import { STATUS_COLOR } from '../utils/constants'
+import { calcUP3Stats } from '../../utils/dataUtils'
+import { STATUS_COLOR } from '../../utils/constants'
 
 export default function UP3StatusChart({ data, up3 }) {
   const stats = calcUP3Stats(data, up3.id)

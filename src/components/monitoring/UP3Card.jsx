@@ -1,8 +1,8 @@
-import clsx from 'clsx'
 import { ArrowUpRight } from 'lucide-react'
-import { calcUP3Stats, getMonthKey, getMonthlyPublicationStats, getPeriodDate } from '../utils/dataUtils'
-import ProgressBar from './ProgressBar'
-import StatusBadge from './StatusBadge'
+import { MONTHLY_PUBLICATION_TARGET } from '../../utils/constants'
+import { calcUP3Stats, getMonthKey, getMonthlyPublicationStats, getPeriodDate } from '../../utils/dataUtils'
+import ProgressBar from '../ui/ProgressBar'
+import StatusBadge from '../ui/StatusBadge'
 
 export default function UP3Card({ up3, data, monthKey = null, isActive, onClick }) {
   const monthlyStats = getMonthlyPublicationStats(data, up3.id)
@@ -11,7 +11,12 @@ export default function UP3Card({ up3, data, monthKey = null, isActive, onClick 
     ? data.filter((item) => item.up3 === up3.id && getMonthKey(getPeriodDate(item)) === monthKey)
     : data
   const stats = monthKey
-    ? { ...calcUP3Stats(monthlyData, up3.id), total: monthlyTotal, publicationTarget: 3, publicationCapaian: Math.round((monthlyTotal / 3) * 100) }
+    ? {
+        ...calcUP3Stats(monthlyData, up3.id),
+        total: monthlyTotal,
+        publicationTarget: MONTHLY_PUBLICATION_TARGET,
+        publicationCapaian: Math.round((monthlyTotal / MONTHLY_PUBLICATION_TARGET) * 100),
+      }
     : calcUP3Stats(data, up3.id)
   const publicationComplete = stats.total >= stats.publicationTarget
   const cardStatus = stats.total === 0
@@ -27,12 +32,9 @@ export default function UP3Card({ up3, data, monthKey = null, isActive, onClick 
       onClick={onClick}
       aria-label={`Buka detail ${up3.label}`}
       aria-pressed={Boolean(isActive)}
-      className={clsx(
-        'group w-full rounded-2xl border border-slate-200/80 bg-white p-5 text-left shadow-[0_8px_24px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2',
-        isActive
-          ? 'border-[#00529C] ring-2 ring-[#00529C]/20'
-          : ''
-      )}
+      className={`group w-full rounded-2xl border border-slate-200/80 bg-white p-5 text-left shadow-[0_8px_24px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 ${
+        isActive ? 'border-[#00529C] ring-2 ring-[#00529C]/20' : ''
+      }`}
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2 mb-3">

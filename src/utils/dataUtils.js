@@ -1,6 +1,6 @@
 import Papa from 'papaparse'
 import * as XLSX from 'xlsx'
-import { COL, REQUIRED_LINKS, TOTAL_LINKS, MONTHLY_PUBLICATION_TARGET, getStatus, normalizeUP3 } from './constants'
+import { COL, REQUIRED_LINKS, TOTAL_LINKS, MONTHLY_PUBLICATION_TARGET, getStatus, normalizeUP3 } from './constants.js'
 
 // Mock data untuk development jika fetch gagal
 const MOCK_CSV = `${COL.TIMESTAMP},${COL.UP3},${COL.JUDUL},${COL.TANGGAL},${Array.from({ length: TOTAL_LINKS }, (_, i) => `${COL.LINK_PREFIX} (${i + 1})`).join(',')}
@@ -24,6 +24,30 @@ const MOCK_CSV = `${COL.TIMESTAMP},${COL.UP3},${COL.JUDUL},${COL.TANGGAL},${Arra
 2026-04-15 13:00,UP3 Bangkinang,Validasi Evidence Masuk ke Sistem,2026-04-15,https://example.com/1,,,,,
 `
 
+const FETCH_TIMEOUT_MS = 15_000
+const MAX_WORKBOOK_BYTES = 10 * 1024 * 1024 // 10 MB
+
+/**
+ * Validasi dan sanitasi URL eksternal agar hanya mengizinkan protokol http/https.
+ * Mencegah skema berbahaya seperti javascript:, data:, blob:, atau file:.
+ * @param {unknown} rawUrl
+ * @returns {string} URL yang aman atau string kosong jika tidak valid
+ */
+export function sanitizeExternalUrl(rawUrl) {
+  const value = String(rawUrl ?? '').trim()
+  if (!value || value === '-') return ''
+
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href
+    }
+    return ''
+  } catch {
+    return ''
+  }
+}
+
 /**
  * Fetch dan parse XLSX dari Google Sheets.
  * XLSX dipakai karena endpoint CSV/gviz pada spreadsheet ini hanya mengembalikan
@@ -33,18 +57,51 @@ const MOCK_CSV = `${COL.TIMESTAMP},${COL.UP3},${COL.JUDUL},${COL.TANGGAL},${Arra
  */
 export async function fetchSheetData(url) {
   // Mock hanya dipakai saat URL belum dikonfigurasi untuk membantu pengembangan lokal.
-  if (!url || url.includes('your-sheet-id')) {
+  if (!url || /your[_-]sheet[_-]id/i.test(url)) {
     console.warn('URL Google Sheets belum dikonfigurasi; menggunakan data contoh.')
     return parseCSV(MOCK_CSV)
   }
 
+  const safeUrl = sanitizeExternalUrl(url)
+  if (!safeUrl) {
+    throw new Error('URL Google Sheets tidak valid. Hanya protokol http:// atau https:// yang diizinkan.')
+  }
+
+  const controller = new AbortController()
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+
   try {
-    const res = await fetch(url)
+    const res = await fetch(safeUrl, {
+      signal: controller.signal,
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    })
     if (!res.ok) throw new Error(`Gagal fetch data: ${res.status} ${res.statusText}`)
-    const workbook = XLSX.read(await res.arrayBuffer(), { type: 'array', cellDates: false })
+
+    const contentType = (res.headers.get('content-type') || '').toLowerCase()
+    if (contentType.includes('text/html')) {
+      throw new Error('Respons server bukan file spreadsheet (.xlsx). Periksa izin akses Google Sheets.')
+    }
+
+    const contentLength = Number(res.headers.get('content-length'))
+    if (Number.isFinite(contentLength) && contentLength > MAX_WORKBOOK_BYTES) {
+      throw new Error('Ukuran file spreadsheet melebihi batas aman (10 MB).')
+    }
+
+    const buffer = await res.arrayBuffer()
+    if (buffer.byteLength > MAX_WORKBOOK_BYTES) {
+      throw new Error('Ukuran file spreadsheet melebihi batas aman (10 MB).')
+    }
+
+    const workbook = XLSX.read(buffer, { type: 'array', cellDates: false })
     return parseWorkbook(workbook)
   } catch (e) {
+    if (e.name === 'AbortError') {
+      throw new Error('Gagal mengambil data Google Sheets: permintaan melebihi batas waktu.', { cause: e })
+    }
     throw new Error(`Gagal mengambil data Google Sheets: ${e.message}`, { cause: e })
+  } finally {
+    globalThis.clearTimeout(timeoutId)
   }
 }
 
@@ -101,8 +158,7 @@ export function parseCSV(csvText) {
 function normalizeRow(row, index) {
   try {
     const links = Array.from({ length: TOTAL_LINKS }, (_, i) => {
-      const value = row[`${COL.LINK_PREFIX} (${i + 1})`] || ''
-      return value.trim() === '-' ? '' : value.trim()
+      return sanitizeExternalUrl(row[`${COL.LINK_PREFIX} (${i + 1})`] || '')
     })
 
     const filledLinks = links.filter((l) => l.trim() !== '')
@@ -241,15 +297,6 @@ export function getPeriodDate(row) {
   return row.tanggal || null
 }
 
-export function getLatestMonthKey(data) {
-  const latestDate = data
-    .map(getPublicationDate)
-    .filter(Boolean)
-    .reduce((latest, date) => (!latest || date > latest ? date : latest), null)
-
-  return getMonthKey(latestDate)
-}
-
 /**
  * Hitung statistik per UP3
  */
@@ -351,40 +398,4 @@ export function calcGlobalStats(data) {
   const publicationCapaian = publicationTarget > 0 ? Math.round((total / publicationTarget) * 100) : 0
 
   return { total, lengkap, sebagian, kosong, totalLinks, maxLinks, pctLinks, pctLengkap, aktifUP3, months, publicationTarget, publicationCapaian }
-}
-
-/**
- * Hitung quality score global (0-100)
- * Formula: (lengkap / total) * 100, dengan bonus untuk link completion
- */
-export function calcGlobalQualityScore(data) {
-  if (data.length === 0) return 0
-  const stats = calcGlobalStats(data)
-  // Quality score = 70% from completion rate + 30% from link completion
-  const completionScore = stats.pctLengkap * 0.7
-  const linkScore = stats.pctLinks * 0.3
-  return Math.round(completionScore + linkScore)
-}
-
-/**
- * Hitung quality score per UP3 (0-100)
- */
-export function calcUP3QualityScore(data, up3Id) {
-  const stats = calcUP3Stats(data, up3Id)
-  if (stats.total === 0) return 0
-  // Quality score = 70% from completion rate + 30% from link completion
-  const completionScore = stats.pctLengkap * 0.7
-  const linkScore = stats.pctLinks * 0.3
-  return Math.round(completionScore + linkScore)
-}
-
-/**
- * Ranking UP3 berdasarkan quality score
- */
-export function rankUP3sByQuality(data, up3List) {
-  const scores = up3List.map((up3) => ({
-    up3,
-    score: calcUP3QualityScore(data, up3.id),
-  }))
-  return scores.sort((a, b) => b.score - a.score)
 }

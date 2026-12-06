@@ -1,6 +1,6 @@
-import { UP3_LIST, MONTHLY_PUBLICATION_TARGET } from '../utils/constants'
-import { getMonthlyCompletionStats, getPeriodDate } from '../utils/dataUtils'
-import TopBar from './TopBar'
+import { UP3_LIST, MONTHLY_PUBLICATION_TARGET } from '../../utils/constants'
+import { getMonthlyCompletionStats, getPeriodDate } from '../../utils/dataUtils'
+import ExportCsvButton from './ExportCsvButton'
 
 function monthLabel(key) {
   const [year, month] = key.split('-').map(Number)
@@ -24,7 +24,7 @@ export default function UP3ProgressChart({ rawData, currentMonthKey }) {
           <p className="text-sm text-slate-500">Capaian dihitung dari jumlah Siaran Pers lengkap dibanding target {MONTHLY_PUBLICATION_TARGET} per bulan.</p>
         </div>
         <div className="shrink-0">
-          <TopBar realizationData={rawData} currentMonthKey={currentMonthKey} />
+          <ExportCsvButton realizationData={rawData} currentMonthKey={currentMonthKey} />
         </div>
       </div>
       <div className="overflow-x-auto">

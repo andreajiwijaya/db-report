@@ -1,13 +1,17 @@
 import { AlertTriangle, ArrowUpRight, CalendarRange, CheckCircle2, Clock3, Link2, ListChecks } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { formatTanggal, formatTimestamp, getMonthKey, getPeriodDate, getPublicationDate } from '../utils/dataUtils'
-import { getStatusLabel, MONTHLY_PUBLICATION_TARGET, UP3_LIST } from '../utils/constants'
+import { formatTanggal, formatTimestamp, getMonthKey, getPeriodDate, getPublicationDate, sanitizeExternalUrl } from '../../utils/dataUtils'
+import { getStatusLabel, MONTHLY_PUBLICATION_TARGET, REQUIRED_LINKS, TOTAL_LINKS, UP3_LIST } from '../../utils/constants'
+import LiveClock from '../ui/LiveClock'
 
 export default function ActivityFeed({ data = [] }) {
-  const [currentDateTime, setCurrentDateTime] = useState(() => new Date())
+  const [currentMonthKey, setCurrentMonthKey] = useState(() => getMonthKey(new Date()))
 
   useEffect(() => {
-    const timer = setInterval(() => setCurrentDateTime(new Date()), 1000)
+    const timer = setInterval(() => {
+      const nextMonthKey = getMonthKey(new Date())
+      setCurrentMonthKey((prev) => (prev === nextMonthKey ? prev : nextMonthKey))
+    }, 60 * 1000)
     return () => clearInterval(timer)
   }, [])
 
@@ -28,7 +32,7 @@ export default function ActivityFeed({ data = [] }) {
       .filter(Boolean)
       .map(getMonthKey)
   )
-  publicationMonthKeys.add(getMonthKey(currentDateTime))
+  publicationMonthKeys.add(currentMonthKey)
   const publicationMonths = publicationMonthKeys.size
   const publicationTarget = UP3_LIST.length * MONTHLY_PUBLICATION_TARGET * publicationMonths
   const publicationCapaian = publicationTarget > 0 ? Math.round((completeCount / publicationTarget) * 100) : 0
@@ -60,15 +64,7 @@ export default function ActivityFeed({ data = [] }) {
                 title="Tanggal dan waktu perangkat saat ini"
                 aria-live="polite"
               >
-                {currentDateTime.toLocaleString('id-ID', {
-                  weekday: 'short',
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  second: '2-digit',
-                })}
+                <LiveClock />
               </p>
             </div>
           </div>
@@ -131,8 +127,10 @@ export default function ActivityFeed({ data = [] }) {
             const detailText = isComplete
               ? 'Siaran Pers siap direkap dan dipakai untuk laporan.'
               : isPartial
-                ? `${item.linkCount}/10 link terisi. Minimal 6 link diperlukan.`
+                ? `${item.linkCount}/${TOTAL_LINKS} link terisi. Minimal ${REQUIRED_LINKS} link diperlukan.`
                 : 'Belum ada link Siaran Pers yang masuk.'
+
+            const firstSafeLink = (item.links || []).map(sanitizeExternalUrl).find(Boolean)
 
             return (
               <div key={item.id} className="group rounded-2xl border border-slate-200 bg-white p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:bg-sky-50/30 hover:shadow-md sm:p-4">
@@ -168,8 +166,8 @@ export default function ActivityFeed({ data = [] }) {
 
                     <div className="mt-3 flex flex-col items-start gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
                       <p className="text-xs leading-relaxed text-slate-600">{detailText}</p>
-                      {item.links?.find(Boolean) && (
-                        <a href={item.links.find(Boolean)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#00529C] transition-all hover:border-[#00529C] hover:bg-[#00529C] hover:text-white hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">
+                      {firstSafeLink && (
+                        <a href={firstSafeLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#00529C] transition-all hover:border-[#00529C] hover:bg-[#00529C] hover:text-white hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500">
                           Buka tautan <ArrowUpRight size={13} />
                         </a>
                       )}

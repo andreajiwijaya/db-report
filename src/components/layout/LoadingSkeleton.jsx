@@ -1,5 +1,5 @@
-import plnLogo from '../assets/LOGO PLN UID RIAU KEPRI.png'
-import { UP3_LIST } from '../utils/constants'
+import plnLogo from '../../assets/logo-pln-uid-riau-kepri.png'
+import { UP3_LIST } from '../../utils/constants'
 
 function Skeleton({ className = '', variant = 'default' }) {
   return <div className={`skeleton-shimmer rounded-xl ${variant === 'dark' ? 'skeleton-shimmer-dark' : ''} ${className}`} />

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { ChevronUp, ChevronDown } from 'lucide-react'
-import { formatTanggal } from '../utils/dataUtils'
-import StatusBadge from './StatusBadge'
-import LinkDots from './LinkDots'
+import { TOTAL_LINKS } from '../../utils/constants'
+import { formatTanggal } from '../../utils/dataUtils'
+import StatusBadge from '../ui/StatusBadge'
+import LinkDots from '../ui/LinkDots'
 
 const COLS = [
   { key: 'no',     label: '#',              sortable: false, width: 'w-10' },
@@ -10,7 +11,7 @@ const COLS = [
   { key: 'tipe',   label: 'Tipe Siaran',    sortable: true,  width: 'w-44' },
   { key: 'judul',  label: 'Judul Siaran Pers', sortable: true,  width: '' },
   { key: 'tanggal',label: 'Tanggal',        sortable: true,  width: 'w-28' },
-  { key: 'links',  label: 'Link (10)',       sortable: false, width: 'w-40' },
+  { key: 'links',  label: `Link (${TOTAL_LINKS})`, sortable: false, width: 'w-40' },
   { key: 'status', label: 'Status',         sortable: true,  width: 'w-28' },
 ]
 
@@ -51,7 +52,8 @@ export default function EvidenceTable({ data }) {
   })
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / PER_PAGE))
-  const paginated = sorted.slice((page - 1) * PER_PAGE, page * PER_PAGE)
+  const currentPage = Math.min(page, totalPages)
+  const paginated = sorted.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE)
 
   const SortIcon = ({ col }) => {
     if (!col.sortable) return null
@@ -98,7 +100,7 @@ export default function EvidenceTable({ data }) {
             {paginated.map((row, i) => (
               <tr key={row.id} className="group transition-colors hover:bg-sky-50/40">
                 <td className="sticky left-0 z-10 bg-white px-3 py-3 text-xs text-slate-400 transition-colors group-hover:bg-sky-50/40 sm:px-4">
-                  {(page - 1) * PER_PAGE + i + 1}
+                  {(currentPage - 1) * PER_PAGE + i + 1}
                 </td>
                 <td className="sticky left-10 z-10 bg-white px-3 py-3 transition-colors group-hover:bg-sky-50/40 sm:px-4">
                   <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
@@ -132,18 +134,18 @@ export default function EvidenceTable({ data }) {
       {totalPages > 1 && (
         <div className="flex flex-col items-center gap-3 px-3 py-3 border-t border-slate-100 sm:flex-row sm:justify-between sm:px-4">
           <p className="text-xs text-slate-400 text-center sm:text-left">
-            {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, sorted.length)} dari {sorted.length} Siaran Pers
+            {(currentPage - 1) * PER_PAGE + 1}–{Math.min(currentPage * PER_PAGE, sorted.length)} dari {sorted.length} Siaran Pers
           </p>
           <div className="flex flex-wrap items-center justify-center gap-1">
             <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1}
+              onClick={() => setPage(Math.max(1, currentPage - 1))}
+              disabled={currentPage === 1}
               className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40 hover:bg-slate-50 sm:px-3"
             >
               ‹ Sebelumnya
             </button>
             {Array.from({ length: totalPages }, (_, i) => i + 1)
-              .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
+              .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
               .reduce((acc, p, idx, arr) => {
                 if (idx > 0 && p - arr[idx - 1] > 1) acc.push('...')
                 acc.push(p)
@@ -157,7 +159,7 @@ export default function EvidenceTable({ data }) {
                     key={p}
                     onClick={() => setPage(p)}
                     className={`px-2.5 py-1.5 text-xs rounded-lg border sm:px-3 ${
-                      page === p
+                      currentPage === p
                         ? 'bg-pln-blue text-white border-pln-blue'
                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
@@ -167,8 +169,8 @@ export default function EvidenceTable({ data }) {
                 )
               )}
             <button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
+              onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
+              disabled={currentPage === totalPages}
               className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40 hover:bg-slate-50 sm:px-3"
             >
               Berikutnya ›

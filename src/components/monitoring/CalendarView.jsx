@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
-import { formatTanggal, formatTimestamp, getMonthKey } from '../utils/dataUtils'
-import { getStatusLabel, STATUS_COLOR } from '../utils/constants'
-import PageHero from './PageHero'
+import { formatTanggal, formatTimestamp, getMonthKey, sanitizeExternalUrl } from '../../utils/dataUtils'
+import { getStatusLabel, STATUS_COLOR } from '../../utils/constants'
+import PageHero from '../layout/PageHero'
 
 function startOfMonth(date) {
   return new Date(date.getFullYear(), date.getMonth(), 1)
@@ -120,7 +120,9 @@ export default function CalendarView({ data = [], currentMonthKey = getMonthKey(
             <h3 className="font-bold text-slate-900">{selectedEvents.length ? formatTanggal(selectedEvents[0].timestampDate) : 'Pilih tanggal'}</h3>
             <p className="mt-1 text-sm text-slate-500">{selectedEvents.length ? `${selectedEvents.length} siaran diunggah pada tanggal ini` : 'Klik tanggal bertanda titik biru untuk melihat pengisian GForm.'}</p>
             <div className="mt-4 space-y-3">
-              {selectedEvents.map((item) => (
+              {selectedEvents.map((item) => {
+                const firstSafeLink = (item.links || []).map(sanitizeExternalUrl).find(Boolean)
+                return (
                 <div key={item.id} className="rounded-2xl border border-slate-100 bg-slate-50 p-3 transition-colors hover:border-sky-100 hover:bg-sky-50/50">
                   <div className="flex items-start justify-between gap-2">
                     <p className="min-w-0 wrap-break-word text-sm font-semibold leading-snug text-slate-800">{item.judul || 'Tanpa judul'}</p>
@@ -129,9 +131,10 @@ export default function CalendarView({ data = [], currentMonthKey = getMonthKey(
                   <p className="mt-2 wrap-break-word text-xs text-slate-500">{item.up3Raw || item.up3 || '-'} · {item.tipe || 'Tipe tidak tersedia'}</p>
                   <p className="mt-1 wrap-break-word text-xs text-blue-700"><span className="font-semibold">Diisi GForm:</span> {formatTimestamp(item.timestamp)}</p>
                   <p className="mt-1 wrap-break-word text-xs text-slate-500"><span className="font-semibold">Periode siaran:</span> {formatTanggal(item.tanggal)}</p>
-                  {item.links?.find(Boolean) && <a href={item.links.find(Boolean)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-blue-100 bg-white px-3 text-xs font-semibold text-[#00529C] transition-all hover:border-[#00529C] hover:bg-[#00529C] hover:text-white">Buka Siaran Pers <ExternalLink size={12} /></a>}
+                  {firstSafeLink && <a href={firstSafeLink} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-blue-100 bg-white px-3 text-xs font-semibold text-[#00529C] transition-all hover:border-[#00529C] hover:bg-[#00529C] hover:text-white">Buka Siaran Pers <ExternalLink size={12} /></a>}
                 </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         </div>

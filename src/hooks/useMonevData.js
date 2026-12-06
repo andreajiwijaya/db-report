@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { fetchSheetData, getMonthKey, getPublicationDate, getUniqueBulan } from '../utils/dataUtils'
-import { SHEET_XLSX_URL, isSheetCsvUrlConfigured } from '../utils/constants'
+import { SHEET_XLSX_URL, isSheetXlsxUrlConfigured } from '../utils/constants'
 
 export function useMonevData() {
   const [rawData, setRawData] = useState([])
@@ -8,15 +8,19 @@ export function useMonevData() {
   const [error, setError] = useState(null)
   const [lastUpdated, setLastUpdated] = useState(null)
   const isMounted = useRef(true)
+  const isFetchingRef = useRef(false)
 
   const fetchData = useCallback(async () => {
-    if (!isSheetCsvUrlConfigured) {
+    if (!isSheetXlsxUrlConfigured) {
       setLoading(false)
       setError(
-        'VITE_SHEET_XLSX_URL belum diisi. Tambahkan URL export XLSX Google Sheets ke file .env.local lalu jalankan ulang dev server.'
+        'VITE_SHEET_XLSX_URL belum diisi atau tidak valid. Tambahkan URL export XLSX Google Sheets ke file .env.local lalu jalankan ulang dev server.'
       )
       return
     }
+
+    if (isFetchingRef.current) return
+    isFetchingRef.current = true
 
     setLoading(true)
     setError(null)
@@ -29,6 +33,7 @@ export function useMonevData() {
       if (!isMounted.current) return
       setError(e.message)
     } finally {
+      isFetchingRef.current = false
       if (isMounted.current) setLoading(false)
     }
   }, [])
@@ -69,18 +74,28 @@ export function useFilteredData(rawData, filters, getFilterDate = getPublication
 
     // Date range filter
     if (filters.dateFrom || filters.dateTo) {
-      const dateFrom = filters.dateFrom instanceof Date ? filters.dateFrom : filters.dateFrom ? new Date(filters.dateFrom) : null
-      const dateTo = filters.dateTo instanceof Date ? filters.dateTo : filters.dateTo ? new Date(filters.dateTo) : null
+      const toLocalDate = (value) => {
+        if (!value) return null
+        if (value instanceof Date) return isNaN(value.getTime()) ? null : new Date(value)
+        const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/)
+        if (match) {
+          return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+        }
+        const parsed = new Date(value)
+        return isNaN(parsed.getTime()) ? null : parsed
+      }
+
+      const dateFrom = toLocalDate(filters.dateFrom)
+      if (dateFrom) dateFrom.setHours(0, 0, 0, 0)
+
+      const dateTo = toLocalDate(filters.dateTo)
+      if (dateTo) dateTo.setHours(23, 59, 59, 999)
 
       data = data.filter((d) => {
         const publicationDate = getFilterDate(d)
         if (!publicationDate) return false
         if (dateFrom && publicationDate < dateFrom) return false
-        if (dateTo) {
-          const endOfDay = new Date(dateTo)
-          endOfDay.setHours(23, 59, 59, 999)
-          if (publicationDate > endOfDay) return false
-        }
+        if (dateTo && publicationDate > dateTo) return false
         return true
       })
     }

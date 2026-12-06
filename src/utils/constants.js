@@ -2,11 +2,22 @@
 // KONFIGURASI UTAMA — SESUAIKAN SEBELUM RUN/DEPLOY
 // ============================================================
 
-// Ambil URL CSV dari environment supaya dev tidak bergantung pada placeholder.
-export const SHEET_XLSX_URL = import.meta.env.VITE_SHEET_XLSX_URL?.trim() || ''
+// Ambil URL export XLSX dari environment supaya dev tidak bergantung pada placeholder.
+const rawSheetUrl = import.meta.env?.VITE_SHEET_XLSX_URL?.trim() || ''
 
-export const isSheetCsvUrlConfigured =
-  SHEET_XLSX_URL !== '' && !SHEET_XLSX_URL.includes('YOUR_SHEET_ID')
+const isValidHttpUrl = (value) => {
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
+export const SHEET_XLSX_URL = isValidHttpUrl(rawSheetUrl) ? rawSheetUrl : ''
+
+export const isSheetXlsxUrlConfigured =
+  SHEET_XLSX_URL !== '' && !/your[_-]sheet[_-]id/i.test(SHEET_XLSX_URL)
 
 // 2. Mapping nama kolom dari Google Form ke variabel internal
 //    Sesuaikan dengan header kolom di Google Sheets kamu
@@ -30,9 +41,6 @@ export const UP3_LIST = [
   { id: 'up2k-riau',      label: 'UP2K Riau',           area: 'Riau' },
   { id: 'up2k-kepri',     label: 'UP2K Kepri',          area: 'Kepulauan Riau' },
 ]
-
-// Helper: ambil UP3 by id
-export const getUP3ById = (id) => UP3_LIST.find((u) => u.id === id)
 
 // Helper: normalisasi nama UP3 dari Google Form → id internal
 // Sesuaikan jika teks di GForm berbeda (case-insensitive)

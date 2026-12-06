@@ -1,18 +1,21 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ClipboardList, Clock3 } from 'lucide-react'
 
-import Sidebar from '../components/Sidebar'
-import FilterBar from '../components/FilterBar'
-import EvidenceTable from '../components/EvidenceTable'
-import ActivityFeed from '../components/ActivityFeed'
-import UP3DetailView from '../components/UP3DetailView'
-import UP3Card from '../components/UP3Card'
-import CalendarView from '../components/CalendarView'
-import SummaryPanel from '../components/SummaryPanel'
-import UP3CompletionTable from '../components/UP3CompletionTable'
-import UP3ProgressChart from '../components/UP3ProgressChart'
-import LoadingSkeleton from '../components/LoadingSkeleton'
-import PageHero from '../components/PageHero'
+import Sidebar from '../components/layout/Sidebar'
+import SummaryPanel from '../components/monitoring/SummaryPanel'
+import UP3CompletionTable from '../components/monitoring/UP3CompletionTable'
+import UP3ProgressChart from '../components/monitoring/UP3ProgressChart'
+import LoadingSkeleton from '../components/layout/LoadingSkeleton'
+import PageHero from '../components/layout/PageHero'
+import LiveClock from '../components/ui/LiveClock'
+import ErrorBoundary from '../components/ui/ErrorBoundary'
+
+const FilterBar = lazy(() => import('../components/monitoring/FilterBar'))
+const EvidenceTable = lazy(() => import('../components/monitoring/EvidenceTable'))
+const ActivityFeed = lazy(() => import('../components/monitoring/ActivityFeed'))
+const UP3DetailView = lazy(() => import('../components/monitoring/UP3DetailView'))
+const UP3Card = lazy(() => import('../components/monitoring/UP3Card'))
+const CalendarView = lazy(() => import('../components/monitoring/CalendarView'))
 
 import { useMonevData, useFilteredData } from '../hooks/useMonevData'
 import { calcGlobalStats, getMonthKey, getPeriodDate, getPublicationDate } from '../utils/dataUtils'
@@ -28,10 +31,14 @@ export default function Dashboard() {
   })
   const [filters, setFilters] = useState({ up3: 'all', bulan: 'all', tipe: 'all', status: 'all', search: '', dateFrom: undefined, dateTo: undefined })
   const [activeUP3, setActiveUP3] = useState(null)
-  const [currentDateTime, setCurrentDateTime] = useState(() => new Date())
+  const [currentMonthKey, setCurrentMonthKey] = useState(() => getMonthKey(new Date()))
+  const [selectedMonthKey, setSelectedMonthKey] = useState(() => getMonthKey(new Date()))
 
   useEffect(() => {
-    const timer = setInterval(() => setCurrentDateTime(new Date()), 1000)
+    const timer = setInterval(() => {
+      const nextMonthKey = getMonthKey(new Date())
+      setCurrentMonthKey((prev) => (prev === nextMonthKey ? prev : nextMonthKey))
+    }, 60 * 1000)
     return () => clearInterval(timer)
   }, [])
 
@@ -42,16 +49,40 @@ export default function Dashboard() {
   const { rawData, loading, error, refetch } = useMonevData()
   const filterDateAccessor = activeMenu === 'evidence' ? getPeriodDate : getPublicationDate
   const filteredData = useFilteredData(rawData, filters, filterDateAccessor)
-  const currentMonthKey = getMonthKey(currentDateTime)
   const currentMonthData = useMemo(
     () => rawData.filter((item) => getMonthKey(getPeriodDate(item)) === currentMonthKey),
     [rawData, currentMonthKey]
   )
-  const currentMonthLabel = currentDateTime.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+  const currentMonthLabel = useMemo(() => {
+    const [year, month] = currentMonthKey.split('-').map(Number)
+    return new Date(year, month - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+  }, [currentMonthKey])
+  const monthOptions = useMemo(() => {
+    const months = new Map()
+    rawData.forEach((item) => {
+      const date = getPeriodDate(item)
+      if (!date) return
+      const key = getMonthKey(date)
+      const label = date.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+      months.set(key, label)
+    })
+
+    if (!months.has(currentMonthKey)) {
+      months.set(currentMonthKey, currentMonthLabel)
+    }
+
+    return Array.from(months, ([value, label]) => ({ value, label }))
+      .sort((a, b) => b.value.localeCompare(a.value))
+  }, [rawData, currentMonthKey, currentMonthLabel])
+  const selectedMonthLabel = monthOptions.find((month) => month.value === selectedMonthKey)?.label ?? currentMonthLabel
+  const selectedMonthData = useMemo(
+    () => rawData.filter((item) => getMonthKey(getPeriodDate(item)) === selectedMonthKey),
+    [rawData, selectedMonthKey]
+  )
   const tipeOptions = useMemo(() => [...new Set(rawData.map((item) => item.tipe).filter(Boolean))].sort(), [rawData])
 
   const globalStats = useMemo(() => calcGlobalStats(filteredData), [filteredData])
-  const currentMonthStats = useMemo(() => calcGlobalStats(currentMonthData), [currentMonthData])
+  const selectedMonthStats = useMemo(() => calcGlobalStats(selectedMonthData), [selectedMonthData])
   const monthSummary = useMemo(() => {
     const map = new Map([[currentMonthKey, {
       key: currentMonthKey,
@@ -119,7 +150,7 @@ export default function Dashboard() {
 
   return (
     <div className="flex min-h-dvh bg-transparent">
-      <Sidebar activeMenu={activeMenu} setActiveMenu={handleMenuChange} data={filteredData} rawData={rawData} />
+      <Sidebar activeMenu={activeMenu} setActiveMenu={handleMenuChange} />
 
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         <main className="relative flex-1 overflow-auto">
@@ -132,6 +163,8 @@ export default function Dashboard() {
             </div>
           )}
           <div className="mx-auto w-full max-w-450 space-y-6 p-4 pb-24 sm:p-6 sm:pb-24 md:pb-10 xl:p-8">
+            <ErrorBoundary key={`${activeMenu}-${activeUP3 ?? 'list'}`}>
+            <Suspense fallback={<div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Memuat tampilan...</div>}>
             {(activeMenu === 'dashboard' || activeMenu === 'unit-performance') && activeUP3 ? (
               <UP3DetailView
                 up3Id={activeUP3}
@@ -148,15 +181,18 @@ export default function Dashboard() {
               <>
                 <SummaryPanel
                   stats={globalStats}
-                  currentMonthStats={currentMonthStats}
+                  selectedMonthStats={selectedMonthStats}
                   totalUnits={UP3_LIST.length}
-                  currentMonthLabel={currentMonthLabel}
+                  selectedMonthLabel={selectedMonthLabel}
+                  monthOptions={monthOptions}
+                  selectedMonthKey={selectedMonthKey}
+                  onMonthChange={setSelectedMonthKey}
                   onSelectStatus={handleStatusSelect}
                 />
 
                 <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                   <UP3ProgressChart rawData={rawData} currentMonthKey={currentMonthKey} />
-                  <UP3CompletionTable data={currentMonthData} monthLabel={currentMonthLabel} monthKey={currentMonthKey} />
+                  <UP3CompletionTable data={selectedMonthData} monthLabel={selectedMonthLabel} monthKey={selectedMonthKey} />
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
@@ -172,15 +208,7 @@ export default function Dashboard() {
                         aria-live="polite"
                       >
                         <Clock3 size={14} />
-                        {currentDateTime.toLocaleString('id-ID', {
-                          weekday: 'short',
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          second: '2-digit',
-                        })}
+                        <LiveClock />
                       </span>
                       <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-yellow-50 text-yellow-800 border border-yellow-100">
                         <ClipboardList size={14} />
@@ -215,45 +243,31 @@ export default function Dashboard() {
 
               </>
             ) : activeMenu === 'unit-performance' ? (
-              activeUP3 ? (
-                <UP3DetailView
-                  up3Id={activeUP3}
-                  data={currentMonthData}
-                  historicalData={rawData}
-                  currentMonthLabel={currentMonthLabel}
-                  currentMonthKey={currentMonthKey}
-                  onBack={() => {
-                    setActiveUP3(null)
-                    setFilters((current) => ({ ...current, up3: 'all' }))
-                  }}
-                />
-              ) : (
-                <div className="space-y-5">
-                  <PageHero
-                    eyebrow="Analitik unit"
-                    title="Performa Unit"
-                    description="Bandingkan capaian Siaran Pers dan status Siaran Pers setiap unit dalam satu tampilan."
-                  >
-                    <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-left backdrop-blur-sm lg:text-right">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-100/65">Unit terdaftar</p>
-                      <p className="mt-1 text-lg font-bold text-white">{UP3_LIST.length}</p>
-                      <p className="text-xs text-blue-100/70">unit monitoring</p>
-                    </div>
-                  </PageHero>
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {UP3_LIST.map((up3) => (
-                      <UP3Card
-                        key={up3.id}
-                        up3={up3}
-                        data={rawData}
-                        monthKey={currentMonthKey}
-                        isActive={false}
-                        onClick={() => handleUP3Click(up3.id)}
-                      />
-                    ))}
+              <div className="space-y-5">
+                <PageHero
+                  eyebrow="Analitik unit"
+                  title="Performa Unit"
+                  description="Bandingkan capaian Siaran Pers dan status Siaran Pers setiap unit dalam satu tampilan."
+                >
+                  <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-left backdrop-blur-sm lg:text-right">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-100/65">Unit terdaftar</p>
+                    <p className="mt-1 text-lg font-bold text-white">{UP3_LIST.length}</p>
+                    <p className="text-xs text-blue-100/70">unit monitoring</p>
                   </div>
+                </PageHero>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {UP3_LIST.map((up3) => (
+                    <UP3Card
+                      key={up3.id}
+                      up3={up3}
+                      data={rawData}
+                      monthKey={currentMonthKey}
+                      isActive={false}
+                      onClick={() => handleUP3Click(up3.id)}
+                    />
+                  ))}
                 </div>
-              )
+              </div>
             ) : activeMenu === 'evidence' ? (
               <>
                 <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_12px_40px_rgba(15,23,42,0.06)]">
@@ -280,6 +294,8 @@ export default function Dashboard() {
                 currentMonthKey={currentMonthKey}
               />
             ) : null}
+            </Suspense>
+            </ErrorBoundary>
           </div>
         </main>
       </div>

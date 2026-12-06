@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LayoutDashboard, FileText, CalendarDays, ListChecks, BarChart3, ChevronLeft, ChevronRight } from 'lucide-react'
-import plnLogo from '../assets/LOGO PLN UID RIAU KEPRI.png'
+import plnLogo from '../../assets/logo-pln-uid-riau-kepri.png'
 
 export default function Sidebar({ activeMenu, setActiveMenu }) {
   const [isCollapsed, setIsCollapsed] = useState(false)

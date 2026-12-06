@@ -1,21 +1,31 @@
 import { FileText, Building2, Download, CalendarCheck } from 'lucide-react'
-import PageHero from './PageHero'
+import { REQUIRED_LINKS, TOTAL_LINKS } from '../../utils/constants'
+import PageHero from '../layout/PageHero'
 
-export default function SummaryPanel({ stats = {}, currentMonthStats = {}, totalUnits = 0, currentMonthLabel = 'bulan ini', onSelectStatus }) {
+export default function SummaryPanel({
+  stats = {},
+  selectedMonthStats = {},
+  totalUnits = 0,
+  selectedMonthLabel = 'bulan ini',
+  monthOptions = [],
+  selectedMonthKey = '',
+  onMonthChange,
+  onSelectStatus,
+}) {
   const totalReports = stats.total ?? 0
-  const reportingUnits = currentMonthStats.aktifUP3 ?? 0
-  const currentMonthReports = currentMonthStats.total ?? 0
-  const currentMonthComplete = currentMonthStats.lengkap ?? 0
+  const reportingUnits = selectedMonthStats.aktifUP3 ?? 0
+  const selectedMonthReports = selectedMonthStats.total ?? 0
+  const selectedMonthComplete = selectedMonthStats.lengkap ?? 0
   const totalLinks = stats.totalLinks ?? 0
   const avgLinks = stats.total > 0 ? (stats.totalLinks / stats.total).toFixed(1) : '0.0'
 
   const items = [
     { icon: Building2, label: 'Total Unit', value: totalUnits, detail: 'Unit monitoring terdaftar', tone: 'cyan' },
-    { icon: CalendarCheck, label: 'Unit Melapor', value: reportingUnits, detail: `Melapor pada ${currentMonthLabel}`, tone: 'blue' },
+    { icon: CalendarCheck, label: 'Unit Melapor', value: reportingUnits, detail: `Melapor pada ${selectedMonthLabel}`, tone: 'blue' },
     { icon: FileText, label: 'Total Siaran Pers', value: totalReports, detail: 'Jumlah Siaran Pers seluruh periode', tone: 'emerald' },
-    { icon: FileText, label: 'Siaran Pers Bulan Ini', value: currentMonthReports, detail: `Siaran Pers pada ${currentMonthLabel}`, tone: 'amber' },
+    { icon: FileText, label: 'Siaran Pers Periode', value: selectedMonthReports, detail: `Siaran Pers pada ${selectedMonthLabel}`, tone: 'amber' },
     { icon: Download, label: 'Tautan Terisi', value: totalLinks, detail: `${avgLinks} link/Siaran Pers`, tone: 'cyan' },
-    { icon: FileText, label: 'Siaran Pers Lengkap Bulan Ini', value: currentMonthComplete, detail: 'Minimal 6 dari 10 link terisi', tone: 'emerald' },
+    { icon: FileText, label: 'Siaran Pers Lengkap Periode', value: selectedMonthComplete, detail: `Minimal ${REQUIRED_LINKS} dari ${TOTAL_LINKS} link terisi pada ${selectedMonthLabel}`, tone: 'emerald' },
   ]
   const itemColumns = [
     items.slice(0, 2),
@@ -28,16 +38,33 @@ export default function SummaryPanel({ stats = {}, currentMonthStats = {}, total
       <PageHero
         eyebrow="Ikhtisar monitoring"
         title="Ringkasan Global"
-        description="Satu pandangan metrik utama berdasarkan kelengkapan 10 link per Siaran Pers."
+        description={`Satu pandangan metrik utama berdasarkan kelengkapan ${TOTAL_LINKS} link per Siaran Pers.`}
       >
-        <div className="flex w-full items-center justify-between gap-4 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-sm sm:w-auto sm:min-w-52 lg:justify-end lg:text-right">
+        <div className="flex w-full flex-col gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-sm sm:w-auto sm:min-w-64 sm:flex-row sm:items-center sm:justify-between lg:justify-end">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-100/65">Periode aktif</p>
-            <p className="mt-1 text-sm font-bold text-white">{currentMonthLabel}</p>
+            <label htmlFor="global-summary-month" className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-100/65">Periode ringkasan</label>
+            <select
+              id="global-summary-month"
+              value={selectedMonthKey}
+              onChange={(event) => onMonthChange?.(event.target.value)}
+              className="mt-1 block w-full rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-sm font-bold capitalize text-white outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:min-w-40"
+            >
+              {monthOptions.map((month) => (
+                <option key={month.value} value={month.value} className="bg-white text-slate-900">
+                  {month.label}
+                </option>
+              ))}
+            </select>
           </div>
-          <div className="border-l border-white/15 pl-4">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-100/65">Siaran Pers</p>
-            <p className="mt-1 text-sm font-bold tabular-nums text-white">{totalReports}</p>
+          <div className="flex items-center justify-between gap-4 border-t border-white/15 pt-2 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0 lg:text-right">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-100/65">Periode dipilih</p>
+              <p className="mt-1 text-sm font-bold text-white">{selectedMonthLabel}</p>
+            </div>
+            <div className="sm:border-l sm:border-white/15 sm:pl-4">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-100/65">Siaran Pers</p>
+              <p className="mt-1 text-sm font-bold tabular-nums text-white">{totalReports}</p>
+            </div>
           </div>
         </div>
       </PageHero>
@@ -78,14 +105,14 @@ export default function SummaryPanel({ stats = {}, currentMonthStats = {}, total
           <div className="mb-3 flex items-center justify-between">
             <div>
               <h4 className="text-sm font-semibold text-slate-800">Kelengkapan Link Siaran Pers</h4>
-              <p className="mt-0.5 text-xs text-slate-500">Status lengkap jika minimal 6 dari 10 link pada Siaran Pers terisi.</p>
+              <p className="mt-0.5 text-xs text-slate-500">Status lengkap jika minimal {REQUIRED_LINKS} dari {TOTAL_LINKS} link pada Siaran Pers terisi.</p>
             </div>
             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500">{totalReports} Siaran Pers</span>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {[
-              { key: 'lengkap', label: 'Minimal 6 link terisi', value: stats.lengkap ?? 0, color: 'bg-emerald-500', tone: 'bg-emerald-50 text-emerald-700 border-emerald-100' },
-              { key: 'sebagian', label: '1–5 link terisi', value: stats.sebagian ?? 0, color: 'bg-amber-400', tone: 'bg-amber-50 text-amber-700 border-amber-100' },
+              { key: 'lengkap', label: `Minimal ${REQUIRED_LINKS} link terisi`, value: stats.lengkap ?? 0, color: 'bg-emerald-500', tone: 'bg-emerald-50 text-emerald-700 border-emerald-100' },
+              { key: 'sebagian', label: `1–${REQUIRED_LINKS - 1} link terisi`, value: stats.sebagian ?? 0, color: 'bg-amber-400', tone: 'bg-amber-50 text-amber-700 border-amber-100' },
               { key: 'kosong', label: '0 link terisi', value: stats.kosong ?? 0, color: 'bg-slate-400', tone: 'bg-slate-100 text-slate-600 border-slate-200' },
             ].map((item) => {
               const percentage = totalReports > 0 ? Math.round((item.value / totalReports) * 100) : 0
@@ -110,7 +137,7 @@ export default function SummaryPanel({ stats = {}, currentMonthStats = {}, total
             })}
           </div>
           <p className="mt-3 text-xs text-slate-500">
-            Catatan: status lengkap berarti minimal 6 dari seluruh 10 kolom link terisi. Posisi link tidak menjadi pembeda.
+            Catatan: status lengkap berarti minimal {REQUIRED_LINKS} dari seluruh {TOTAL_LINKS} kolom link terisi. Posisi link tidak menjadi pembeda.
           </p>
         </div>
       </div>
